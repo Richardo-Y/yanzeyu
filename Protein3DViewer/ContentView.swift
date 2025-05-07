@@ -11,8 +11,9 @@ import RealityKitContent
 import UniformTypeIdentifiers
 
 struct ContentView: View {
-    @Environment(AppModel.self) private var appModel
+    @EnvironmentObject private var appModel: AppModel
     @StateObject private var proteinViewer = ProteinViewer()
+    
     @State private var showFileImporter = false
     @State private var errorMessage: String?
     @State private var showError = false
@@ -30,14 +31,16 @@ struct ContentView: View {
     
     var body: some View {
         VStack {
+            // 3D场景部分
             ZStack {
-                // 3D视图 - 使用单一RealityView
+                
+
                 RealityView { content in
                     print("初始化RealityView")
-                    // 使用ProteinViewer的方法安全设置场景
                     proteinViewer.setupRealityView(content: content)
                 }
-                .id(modelLoaded) // 使用id强制重建，避免更新问题
+                .id(modelLoaded) // 强制刷新
+                
                 .gesture(
                     SpatialTapGesture()
                         .targetedToAnyEntity()
@@ -54,7 +57,6 @@ struct ContentView: View {
                         .onChanged { value in
                             let sensitivity: Float = 0.01
                             let deltaX = Float(value.translation.width) * sensitivity
-                            // 暂时只使用水平旋转
                             rotation = simd_quatf(angle: deltaX, axis: [0, 1, 0]) * rotation
                             if let scene = proteinViewer.getScene() {
                                 scene.orientation = rotation
@@ -64,16 +66,13 @@ struct ContentView: View {
                 .gesture(
                     MagnificationGesture()
                         .onChanged { value in
-                            // 实现缩放逻辑
-                            let newScale = Float(value)
-                            if let scene = proteinViewer.getScene() {
-                                scene.scale = [newScale, newScale, newScale]
-                            }
-                            scale = newScale
+                            let scaleFactor = Float(value)
+                            proteinViewer.scale(by: scaleFactor)
+                            scale = scaleFactor
                         }
                 )
                 
-                // 状态反馈覆盖层
+                // 加载进度与提示
                 if isLoading {
                     ProgressView("正在加载模型...")
                         .padding()
@@ -94,7 +93,6 @@ struct ContentView: View {
                         .background(.regularMaterial)
                         .cornerRadius(10)
                         .onAppear {
-                            // 3秒后自动隐藏
                             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                                 withAnimation {
                                     showSuccessMessage = false
@@ -104,59 +102,16 @@ struct ContentView: View {
                 }
             }
             
-            // 控制面板
-            VStack {
-                HStack {
-                    Button("打开PDB文件") {
-                        showFileImporter = true
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(isLoading)
-                    
-                    Picker("显示模式", selection: $displayMode) {
-                        Text("球棍模型").tag(ProteinViewer.DisplayMode.ballAndStick)
-                        Text("空间填充").tag(ProteinViewer.DisplayMode.spaceFilling)
-                        Text("骨架模型").tag(ProteinViewer.DisplayMode.backbone)
-                    }
-                    .onChange(of: displayMode) { _, newMode in
-                        Task {
-                            await proteinViewer.updateDisplayMode(newMode)
-                        }
-                    }
-                    .disabled(!modelLoaded || isLoading)
-                    
-                    Toggle("显示化学键", isOn: $showBonds)
-                        .onChange(of: showBonds) { _, newValue in
-                            proteinViewer.toggleBonds()
-                        }
-                        .disabled(!modelLoaded || isLoading)
-                    
-                    Button(isMeasuring ? "结束测量" : "开始测量") {
-                        isMeasuring.toggle()
-                        if !isMeasuring {
-                            proteinViewer.clearMeasurement()
-                            measurementDistance = nil
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(!modelLoaded || isLoading)
-                }
+            // 控制面板部分
+            controlPanel
                 .padding()
-                
-                if let distance = measurementDistance {
-                    Text(String(format: "原子间距离: %.2f Å", distance))
-                        .padding()
-                }
-                
-                if isMeasuring {
-                    Text("请点击两个原子进行距离测量")
-                        .foregroundColor(.secondary)
-                        .padding()
-                }
-            }
-            .padding()
-            .glassBackgroundEffect()
-            .disabled(isLoading)
+                .frame(maxWidth: 700) // 限制面板宽度
+                .background(.thinMaterial) // 毛玻璃背景
+            
+                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .shadow(radius: 10)
+                .padding(.top)
+                .disabled(isLoading)
         }
         .fileImporter(
             isPresented: $showFileImporter,
@@ -168,17 +123,11 @@ struct ContentView: View {
                     let urls = try result.get()
                     if let url = urls.first {
                         print("选择了文件: \(url.lastPathComponent)")
-                        
-                        // 设置加载状态
                         isLoading = true
-                        
-                        // 重置渲染状态
                         modelLoaded = false
                         
-                        // 异步加载模型
                         try await proteinViewer.loadPDBFile(from: url, lowQualityMode: lowQualityMode)
                         
-                        // 更新UI状态
                         modelLoaded = true
                         isLoading = false
                         showSuccessMessage = true
@@ -201,27 +150,99 @@ struct ContentView: View {
         }
     }
     
+    // 控制面板独立成View
+    private var controlPanel: some View {
+        VStack(spacing: 16) {
+            
+            HStack(spacing: 20) {
+                Button(action: {
+                    showFileImporter = true
+                }) {
+                    Label("打开PDB文件", systemImage: "folder")
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(isLoading)
+                
+                Button(action: {
+                    isMeasuring.toggle()
+                    if !isMeasuring {
+                        // 结束测量模式时，清除测量结果
+                        proteinViewer.clearMeasurement()
+                        measurementDistance = nil
+                        print("测量模式已关闭，测量数据已清除")
+                    } else {
+                        // 开始测量模式
+                        print("测量模式已开启，请点击两个原子进行测量")
+                    }
+                }) {
+                    Label(isMeasuring ? "结束测量" : "开始测量", systemImage: isMeasuring ? "xmark" : "ruler")
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!modelLoaded || isLoading)
+            }
+            
+            HStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("显示模式:")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    Picker("", selection: $displayMode) {
+                        Text("球棍模型").tag(ProteinViewer.DisplayMode.ballAndStick)
+                        Text("空间填充").tag(ProteinViewer.DisplayMode.spaceFilling)
+                        Text("飘带模型").tag(ProteinViewer.DisplayMode.proteinRibbon)
+                        Text("表面模型").tag(ProteinViewer.DisplayMode.proteinSurface)
+                    }
+                    .pickerStyle(SegmentedPickerStyle())
+                    .frame(minWidth: 350)
+                }
+                .onChange(of: displayMode) { _, newMode in
+                    Task {
+                        await proteinViewer.updateDisplayMode(newMode)
+                    }
+                }
+                .disabled(!modelLoaded || isLoading)
+            }
+            
+            if let distance = measurementDistance {
+                Text(String(format: "原子间距离: %.2f Å", distance))
+                    .font(.headline)
+                    .padding(.top, 8)
+            }
+            
+            if isMeasuring {
+                Text("请点击两个原子进行距离测量")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .padding(.top, 8)
+            }
+        }
+    }
+
+
+    
+    // 点击事件处理
     private func handleTap(entity: ModelEntity) {
         if let index = getAtomIndex(entity) {
             if isMeasuring {
+                // 只在测量模式下才处理原子点击
                 proteinViewer.addMeasurementPoint(index)
                 measurementDistance = proteinViewer.getDistance()
+                print("测量模式：添加测量点，索引: \(index)")
             } else {
-                selectedAtomIndex = index
-                proteinViewer.selectAtom(at: index)
+                // 非测量模式下不处理原子点击
+                print("非测量模式，忽略原子点击")
             }
         }
     }
     
     private func getAtomIndex(_ entity: ModelEntity) -> Int? {
-        // 这里需要实现从ModelEntity获取原子索引的逻辑
-        // 可以通过遍历proteinViewer的atomEntities来找到对应的索引
+        // TODO: 根据你的逻辑，返回对应原子索引
         return nil
     }
 }
 
 #Preview(windowStyle: .automatic) {
     ContentView()
-        .environment(AppModel())
+        .environmentObject(AppModel())
 }
-

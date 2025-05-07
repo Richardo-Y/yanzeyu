@@ -24,16 +24,38 @@ struct ContentStageConfiguration: CompositorLayerConfiguration {
 }
 
 @main
-struct Protein3DViewerTestApp: App {
-
-    @State private var appModel = AppModel()
+struct Protein3DViewerApp: App {
+    @StateObject private var appModel = AppModel()
 
     var body: some Scene {
-        WindowGroup {
-            ContentView()
-                .environment(appModel)
+        // 主控制面板窗口
+        WindowGroup(id: "controlPanel") {
+            ControlPanelView()
+                .environmentObject(appModel)
         }
+        .windowStyle(.plain)
+        .defaultSize(width: 500, height: 400)
+        
 
+        // 3D蛋白质模型窗口
+        WindowGroup(id: "proteinModel") {
+            if let activeModelID = appModel.activeProteinModelID {
+                ProteinModelView(modelID: activeModelID)
+                    .environmentObject(appModel)
+            } else {
+                // 显示一个占位视图，提示用户先打开模型
+                Text("请先在控制面板中打开一个PDB文件")
+                    .font(.headline)
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .windowStyle(.volumetric)
+        //窗口大小，改下面三个数(改这里！！！）
+        .defaultSize(width: 1500, height: 1500, depth: 2000)
+        
+
+        // 支持全空间沉浸
         ImmersiveSpace(id: appModel.immersiveSpaceID) {
             CompositorLayer(configuration: ContentStageConfiguration()) { @MainActor layerRenderer in
                 Renderer.startRenderLoop(layerRenderer, appModel: appModel)
@@ -42,4 +64,5 @@ struct Protein3DViewerTestApp: App {
         .immersionStyle(selection: .constant(.full), in: .full)
     }
 }
+
 

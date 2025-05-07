@@ -154,6 +154,7 @@ public enum AtomElement: String, CaseIterable {
         .potassium: 2.75,
         .calcium: 2.31,
         .iron: 2.05,
+        .cobalt: 1.88,
         .zinc: 1.39,
         .copper: 1.40,
         .bromine: 1.85,
@@ -192,6 +193,8 @@ public enum AtomElement: String, CaseIterable {
             return (1.0, 1.0, 0.0, 1.0) // 黄色
         case .iron:
             return (0.7, 0.5, 0.2, 1.0) // 棕色
+        case .cobalt:
+            return (0.7, 0.0, 0.7, 1.0) // 紫色
         case .zinc:
             return (0.5, 0.5, 0.5, 1.0) // 灰色
         case .magnesium:
