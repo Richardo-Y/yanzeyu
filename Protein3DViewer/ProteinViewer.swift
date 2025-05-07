@@ -384,7 +384,7 @@ class ProteinViewer: ObservableObject {
                 // 使用共享网格创建原子实体
                 let atomEntity = ModelEntity(mesh: mesh)
                 atomEntity.position = atomData.position
-                atomEntity.name = "atom_\(index)" // ✅ 添加名称
+                atomEntity.name = "atom_\(index)" //  添加名称
                 atomEntity.generateCollisionShapes(recursive: false)
 
                 
@@ -1615,7 +1615,7 @@ class ProteinViewer: ObservableObject {
         let size = maxBounds - minBounds
         let maxExtent = max(size.x, size.y, size.z)
         
-        // ✅ 让模型默认尺寸适应 RealityView 空间
+        //  让模型默认尺寸适应 RealityView 空间
         let idealModelSize: Float = 0.6 // 适应窗口默认大小
         let scaleFactor = idealModelSize / maxExtent
         
