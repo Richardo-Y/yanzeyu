@@ -142,15 +142,15 @@
 				<key>location-parameters</key>
 				<dict>
 					<key>EndingColumnNumber</key>
-					<string>13</string>
+					<string>0</string>
 					<key>EndingLineNumber</key>
-					<string>982</string>
+					<string>972</string>
 					<key>StartingColumnNumber</key>
-					<string>1</string>
+					<string>0</string>
 					<key>StartingLineNumber</key>
-					<string>982</string>
+					<string>971</string>
 					<key>Timestamp</key>
-					<string>768206868.772329</string>
+					<string>768716166.154688</string>
 				</dict>
 				<key>rebasable-url</key>
 				<dict>
@@ -166,15 +166,16 @@
 			<key>text-context</key>
 			<dict>
 				<key>focused</key>
-				<string>           }</string>
+				<string>            case "C": return 4  // 碳原子连四个键
+</string>
 				<key>leading</key>
-				<string>                    bondCount += 1
-                }
- </string>
+				<string>        func getMaxBonds(forElement element: String) -&gt; Int {
+            switch element.uppercased() {
+</string>
 				<key>trailing</key>
-				<string>
-        }
-        
+				<string>            case "N": return 3  // 氮原子连三个键
+            case "O", "S": return 2  // 氧原子和硫原子连两个键
+            case "H": return 1  // 氢原子连一个键
 </string>
 			</dict>
 			<key>type</key>
@@ -188,13 +189,13 @@
 					<key>EndingColumnNumber</key>
 					<string>0</string>
 					<key>EndingLineNumber</key>
-					<string>3169</string>
+					<string>3158</string>
 					<key>StartingColumnNumber</key>
 					<string>0</string>
 					<key>StartingLineNumber</key>
-					<string>3168</string>
+					<string>3157</string>
 					<key>Timestamp</key>
-					<string>768294535.155134</string>
+					<string>768716166.154704</string>
 				</dict>
 				<key>rebasable-url</key>
 				<dict>
@@ -210,61 +211,16 @@
 			<key>text-context</key>
 			<dict>
 				<key>focused</key>
-				<string>            ribbonEntity.model?.materials = [material]
+				<string>        }
 </string>
 				<key>leading</key>
-				<string>            
-            // 设置材质
+				<string>            color = UIColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 1.0) // 蓝色
+            ribbonWidth = 0.04  // 增加loop宽度，从0.03增加到0.04
 </string>
 				<key>trailing</key>
-				<string>            
-            // 为不同二级结构创建单独的实体
-            let segments = segmentBySecondaryStructure(
-</string>
-			</dict>
-			<key>type</key>
-			<string>bookmark</string>
-		</dict>
-		<dict>
-			<key>destination</key>
-			<dict>
-				<key>location-parameters</key>
-				<dict>
-					<key>EndingColumnNumber</key>
-					<string>0</string>
-					<key>EndingLineNumber</key>
-					<string>3294</string>
-					<key>StartingColumnNumber</key>
-					<string>0</string>
-					<key>StartingLineNumber</key>
-					<string>3293</string>
-					<key>Timestamp</key>
-					<string>768294535.155125</string>
-				</dict>
-				<key>rebasable-url</key>
-				<dict>
-					<key>base</key>
-					<string>workspace</string>
-					<key>payload</key>
-					<dict>
-						<key>relative-path</key>
-						<string>Protein3DViewer/ProteinViewer.swift</string>
-					</dict>
-				</dict>
-			</dict>
-			<key>text-context</key>
-			<dict>
-				<key>focused</key>
 				<string>        
-</string>
-				<key>leading</key>
-				<string>            rootEntity.position.z = max(minZ, min(maxZ, rootEntity.position.z))
-        }
-</string>
-				<key>trailing</key>
-				<string>        // 限制XY位置，防止模型完全离开视野
-        let boundaryLimit: Float = 3.0 * currentScale
-        rootEntity.position.x = max(-boundaryLimit, min(boundaryLimit, rootEntity.position.x))
+        // 检查曲线是否足够长
+        if secondaryStructure == .helix &amp;&amp; curvePoints.count &lt; 8 {
 </string>
 			</dict>
 			<key>type</key>
@@ -278,13 +234,13 @@
 					<key>EndingColumnNumber</key>
 					<string>0</string>
 					<key>EndingLineNumber</key>
-					<string>3378</string>
+					<string>3283</string>
 					<key>StartingColumnNumber</key>
 					<string>0</string>
 					<key>StartingLineNumber</key>
-					<string>3377</string>
+					<string>3282</string>
 					<key>Timestamp</key>
-					<string>768294535.155097</string>
+					<string>768716166.154718</string>
 				</dict>
 				<key>rebasable-url</key>
 				<dict>
@@ -300,16 +256,61 @@
 			<key>text-context</key>
 			<dict>
 				<key>focused</key>
-				<string>        acidicMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.5)
+				<string>                // 中间点，使用中心差分
 </string>
 				<key>leading</key>
-				<string>        acidicMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor.red.withAlphaComponent(CGFloat(transparencyLevel)))
-        acidicMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.0)
+				<string>                tangent = normalize(interpolatedPoints[i] - interpolatedPoints[i-1])
+            } else {
 </string>
 				<key>trailing</key>
-				<string>        acidicMaterial.blending = .transparent(opacity: .init(floatLiteral: transparencyLevel))
-        
-        // 带正电（碱性）残基 - 蓝色
+				<string>                tangent = normalize(interpolatedPoints[i+1] - interpolatedPoints[i-1])
+            }
+            pathTangents.append(tangent)
+</string>
+			</dict>
+			<key>type</key>
+			<string>bookmark</string>
+		</dict>
+		<dict>
+			<key>destination</key>
+			<dict>
+				<key>location-parameters</key>
+				<dict>
+					<key>EndingColumnNumber</key>
+					<string>0</string>
+					<key>EndingLineNumber</key>
+					<string>3367</string>
+					<key>StartingColumnNumber</key>
+					<string>0</string>
+					<key>StartingLineNumber</key>
+					<string>3366</string>
+					<key>Timestamp</key>
+					<string>768716166.154711</string>
+				</dict>
+				<key>rebasable-url</key>
+				<dict>
+					<key>base</key>
+					<string>workspace</string>
+					<key>payload</key>
+					<dict>
+						<key>relative-path</key>
+						<string>Protein3DViewer/ProteinViewer.swift</string>
+					</dict>
+				</dict>
+			</dict>
+			<key>text-context</key>
+			<dict>
+				<key>focused</key>
+				<string>        } catch {
+</string>
+				<key>leading</key>
+				<string>            helixEntity.model?.materials = [material]
+            return helixEntity
+</string>
+				<key>trailing</key>
+				<string>            print("创建α-螺旋几何体失败: \(error)")
+            return nil
+        }
 </string>
 			</dict>
 			<key>type</key>

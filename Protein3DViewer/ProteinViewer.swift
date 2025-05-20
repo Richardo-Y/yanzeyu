@@ -7,6 +7,14 @@ import Foundation
 import ModelIO
 import simd
 
+// 添加PDB信息结构体
+struct PDBInfo {
+    var name: String = "未知"
+    var description: String = ""
+    var atomCount: Int = 0
+    var resolution: Float? = nil
+}
+
 @MainActor
 class ProteinViewer: ObservableObject {
     // MARK: - Display Mode
@@ -49,7 +57,7 @@ class ProteinViewer: ObservableObject {
     private var selectedAtoms: Set<Int> = []
     private var showBonds: Bool = true
     private var atomEntityMap: [Int: ModelEntity] = [:] // 映射原子索引到实体
-    private var directionalLight: DirectionalLightComponent?
+    private var directionalLight: DirectionalLight?
     
     // 测量相关
     private var measurementPoints: [Int] = []
@@ -127,6 +135,36 @@ class ProteinViewer: ObservableObject {
         static let bondMaxLength: Float = 2.5 // 从2.0增加到2.5，允许更长的化学键
         static let measurementLineRadius: Float = 0.02
         static let bondColor: UIColor = .gray // 使用灰色
+        
+        // 增加van der Waals半径，使其更接近真实的van der Waals半径
+        static let vanDerWaalsRadii: [String: Float] = [
+            "H": 0.030,
+            "C": 0.040, 
+            "N": 0.038, 
+            "O": 0.035, 
+            "P": 0.042, 
+            "S": 0.043, 
+            "FE": 0.045, 
+            "ZN": 0.042, 
+            "MG": 0.041, 
+            "CA": 0.047, 
+            
+            "CL": 0.044, 
+            "F": 0.038,  
+            "BR": 0.045, 
+            "I": 0.048, 
+            
+            "CU": 0.045, 
+            "MN": 0.043, 
+            "CO": 0.035,
+            "NI": 0.041, 
+            
+            "NA": 0.045, 
+            "K": 0.050,  
+            
+            "B": 0.038, 
+            "X": 0.040   
+        ]
     }
     
     // MARK: - Initialization
@@ -209,17 +247,7 @@ class ProteinViewer: ObservableObject {
         bondsEntity = Entity()
         bondsEntity.isEnabled = true // 确保键实体默认可见
         
-        // 添加简单光照
-        let light = Entity()
-        var lightComponent = PointLightComponent()
-        lightComponent.intensity = 500
-        lightComponent.color = .white
-        light.components[PointLightComponent.self] = lightComponent
-        light.position = [0, 2, 2]
-        
         if let rootEntity = rootEntity {
-            rootEntity.addChild(light)
-            
             // 添加子实体到根实体
             rootEntity.addChild(atomsEntity)
             rootEntity.addChild(bondsEntity)
@@ -243,6 +271,11 @@ class ProteinViewer: ObservableObject {
             return
         }
         
+        // 重置所有修改过颜色的原子到原始颜色
+        print("准备重置所有修改过的原子颜色")
+        resetAllModifiedAtomColors()
+        print("已恢复所有原子到默认颜色")
+        
         // 完全重置状态
         // 重置缩放到1.0
         rootEntity.scale = [1.0, 1.0, 1.0]
@@ -257,10 +290,38 @@ class ProteinViewer: ObservableObject {
         // 应用自适应调整
         adjustModelForVisibility()
         
+        // 对每个原子材质重新应用默认设置，确保一切恢复正常
+        for (index, atomData) in atomsData.enumerated() {
+            if let atomEntity = atomEntityMap[index] as? ModelEntity {
+                // 获取原子元素
+                let element = atomData.element.uppercased()
+                
+                // 获取元素的默认颜色
+                let colorRGBA = Constants.atomColors[element] ?? SIMD4<Float>(0.8, 0.8, 0.8, 1.0)
+                
+                // 创建UIColor
+                let defaultColor = UIColor(
+                    red: CGFloat(colorRGBA.x),
+                    green: CGFloat(colorRGBA.y),
+                    blue: CGFloat(colorRGBA.z),
+                    alpha: CGFloat(colorRGBA.w)
+                )
+                
+                // 创建新材质
+                var material = SimpleMaterial()
+                material.color = .init(tint: defaultColor)
+                material.roughness = .init(floatLiteral: 0.5)
+                material.metallic = .init(floatLiteral: 0.05)
+                
+                // 应用材质
+                atomEntity.model?.materials = [material]
+            }
+        }
+        
         // 发送变更通知
         objectWillChange.send()
         
-        print("模型已完全重置并自适应屏幕")
+        print("模型已完全重置并自适应屏幕，所有颜色已恢复默认")
     }
     
     func loadPDBFile(from url: URL, lowQualityMode: Bool = true) async throws {
@@ -282,13 +343,49 @@ class ProteinViewer: ObservableObject {
                 }
             }
             
-            // 清理当前模型（这里后续看看要不要删改）
-            //clearCurrentModel()
-            
             // 解析PDB文件
             let pdbData = try String(contentsOf: url, encoding: .utf8)
+            
+            // 创建和填充PDB信息对象
+            var newPDBInfo = PDBInfo()
+            newPDBInfo.name = url.deletingPathExtension().lastPathComponent
+            
+            // 扫描PDB头信息
+            let lines = pdbData.split(separator: "\n")
+            for line in lines.prefix(50) { // 只检查前50行以找到头信息
+                let lineStr = String(line)
+                
+                if lineStr.hasPrefix("HEADER") && lineStr.count > 10 {
+                    // 提取标题信息
+                    let headerInfo = lineStr.dropFirst(10).trimmingCharacters(in: .whitespaces)
+                    if !headerInfo.isEmpty {
+                        newPDBInfo.name = headerInfo
+                    }
+                } else if lineStr.hasPrefix("TITLE") && lineStr.count > 10 {
+                    // 提取描述信息
+                    let titleInfo = lineStr.dropFirst(10).trimmingCharacters(in: .whitespaces)
+                    if !titleInfo.isEmpty {
+                        if newPDBInfo.description.isEmpty {
+                            newPDBInfo.description = titleInfo
+                        } else {
+                            newPDBInfo.description += " " + titleInfo
+                        }
+                    }
+                } else if lineStr.hasPrefix("REMARK   2 RESOLUTION.") && lineStr.count > 25 {
+                    // 提取分辨率信息
+                    let resolutionText = lineStr.dropFirst(25).trimmingCharacters(in: .whitespaces)
+                    if let endIndex = resolutionText.firstIndex(of: "A") {
+                        let valueText = resolutionText[..<endIndex].trimmingCharacters(in: .whitespaces)
+                        newPDBInfo.resolution = Float(valueText)
+                    }
+                }
+            }
+            
             var allAtoms = try parsePDBFile(pdbData)
             print("成功解析PDB文件，获取到\(allAtoms.count)个原子")
+            
+            // 更新原子数量信息
+            newPDBInfo.atomCount = allAtoms.count
             
             // 限制原子数量
             let maxAtoms = Constants.maxAtoms
@@ -297,6 +394,9 @@ class ProteinViewer: ObservableObject {
                 allAtoms = stride(from: 0, to: allAtoms.count, by: step).map { allAtoms[$0] }
                 print("限制后原子数量: \(allAtoms.count)")
             }
+            
+            // 发布PDB信息
+            self.pdbInfo = newPDBInfo
             
             loadingProgress = 0.3
             objectWillChange.send()
@@ -315,9 +415,13 @@ class ProteinViewer: ObservableObject {
             loadingProgress = 0.8
             objectWillChange.send()
             
-            // 使用自适应方法调整模型位置和大小，替代简单的居中
-            adjustModelForVisibility()
-            print("模型已自适应屏幕")
+            // 使用自适应方法调整模型位置和大小
+            let modelSize = calculateModelSize()
+            adjustModelForVisibility(modelSize: modelSize)
+            print("模型已自适应屏幕，大小: \(modelSize)")
+            
+            // 发布模型尺寸信息，通知UI可能需要调整
+            modelSizeChanged(modelSize)
             
             loadingProgress = 1.0
             isLoading = false
@@ -331,6 +435,115 @@ class ProteinViewer: ObservableObject {
             objectWillChange.send()
             throw error
         }
+    }
+    
+    // 新增：计算模型的尺寸信息
+    private func calculateModelSize() -> SIMD3<Float> {
+        var minBounds = SIMD3<Float>(repeating: Float.greatestFiniteMagnitude)
+        var maxBounds = SIMD3<Float>(repeating: -Float.greatestFiniteMagnitude)
+        
+        for atom in atomsData {
+            minBounds = min(minBounds, atom.position)
+            maxBounds = max(maxBounds, atom.position)
+        }
+        
+        return maxBounds - minBounds
+    }
+    
+    // 添加用于通知外部的模型尺寸变化方法
+    @Published var modelWidth: Float = 0
+    @Published var modelHeight: Float = 0
+    @Published var modelDepth: Float = 0
+    
+    private func modelSizeChanged(_ size: SIMD3<Float>) {
+        modelWidth = size.x
+        modelHeight = size.y
+        modelDepth = size.z
+        
+        // 发布通知以便UI组件可以响应尺寸变化
+        objectWillChange.send()
+    }
+    
+    // 修改后的模型调整方法，增加对称居中处理
+    private func adjustModelForVisibility(modelSize: SIMD3<Float>? = nil) {
+        print("自动调整模型大小和位置以适应屏幕")
+        
+        guard !atomsData.isEmpty else {
+            print("没有原子数据，无法调整视图")
+            return
+        }
+        
+        guard let rootEntity = rootEntity else { return }
+        
+        // 使用传入的模型尺寸或重新计算
+        let size = modelSize ?? calculateModelSize()
+        
+        // 计算边界
+        var minBounds = SIMD3<Float>(repeating: Float.greatestFiniteMagnitude)
+        var maxBounds = SIMD3<Float>(repeating: -Float.greatestFiniteMagnitude)
+        
+        for atomData in atomsData {
+            let position = atomData.position
+            let element = atomData.element
+            let radius = (Constants.atomRadii[element] ?? 0.04) * 1.2
+            
+            let atomMin = position - SIMD3<Float>(radius, radius, radius)
+            let atomMax = position + SIMD3<Float>(radius, radius, radius)
+            
+            minBounds = min(minBounds, atomMin)
+            maxBounds = max(maxBounds, atomMax)
+        }
+        
+        let center = (minBounds + maxBounds) * 0.5
+        let maxDimension = max(max(size.x, size.y), size.z)
+        
+        var scaleFactor: Float = 1.0
+        if maxDimension > 0.001 {
+            // 调整缩放因子算法，确保大型分子有合适的显示大小
+            scaleFactor = 1.0 / maxDimension
+            
+            // 更智能的缩放算法 - 根据分子大小动态调整
+            if maxDimension > 5.0 {
+                // 特大分子
+                scaleFactor *= 0.8
+            } else if maxDimension > 3.0 {
+                // 大分子
+                scaleFactor *= 0.9
+            } else if maxDimension < 0.5 {
+                // 小分子
+                scaleFactor *= 1.2
+            }
+            
+            // 确保缩放在合理范围内
+            scaleFactor = min(max(scaleFactor, 0.001), 5.0)
+        }
+        
+        // 设置原子实体的位置为中心的负值，使模型居中
+        atomsEntity.position = -center
+        atomsEntity.scale = [1.0, 1.0, 1.0] // 重置atomsEntity的scale
+        
+        bondsEntity.position = -center
+        bondsEntity.scale = [1.0, 1.0, 1.0] // bondsEntity也重置
+        
+        // 最后统一调整rootEntity的缩放
+        rootEntity.scale = [scaleFactor, scaleFactor, scaleFactor]
+        
+        // 重要：确保模型在z轴上有合适的位置
+        let zOffset: Float = -1.0 // 基础z偏移
+        
+        // 根据模型大小调整z轴位置，越大的分子显示位置越远
+        let sizeBasedZOffset = min(maxDimension * 0.1, 0.5) // 限制额外偏移最大为0.5
+        rootEntity.position.z = zOffset - sizeBasedZOffset
+        
+        print("调整完成: center=\(center), scale=\(scaleFactor), size=\(size), z位置=\(rootEntity.position.z)")
+    }
+    
+    // 新增：获取模型显示推荐UI边距的方法
+    func getRecommendedUIPadding() -> Float {
+        // 根据模型宽度计算推荐的UI边距
+        let baseMargin: Float = 0.1 // 基础边距
+        let sizeMargin = max(modelWidth - 1.0, 0) * 0.05 // 根据大小动态增加边距
+        return baseMargin + sizeMargin
     }
     
     // MARK: - 数据准备和渲染
@@ -384,7 +597,7 @@ class ProteinViewer: ObservableObject {
                 // 使用共享网格创建原子实体
                 let atomEntity = ModelEntity(mesh: mesh)
                 atomEntity.position = atomData.position
-                atomEntity.name = "atom_\(index)" //  添加名称
+                atomEntity.name = "atom_\(index)" // ✅ 添加名称
                 atomEntity.generateCollisionShapes(recursive: false)
 
                 
@@ -1102,26 +1315,6 @@ class ProteinViewer: ObservableObject {
             }
         }
 
-        // 深度着色仅在空间填充模式下使用
-        if displayMode == .spaceFilling {
-            applySimplifiedDepthShading()
-            
-            // 在深度着色后，再次确保选中原子保持绿色
-            for index in selectedAtoms {
-                if let atomEntity = atomEntityMap[index] {
-                    let selectedMaterial = SimpleMaterial(
-                        color: .green,
-                        roughness: 0.1,
-                        isMetallic: true
-                    )
-                    
-                    if let modelMesh = atomEntity.model?.mesh {
-                        atomEntity.model = ModelComponent(mesh: modelMesh, materials: [selectedMaterial])
-                    }
-                }
-            }
-        }
-
         // 最后通知UI刷新
         objectWillChange.send()
     }
@@ -1360,42 +1553,193 @@ class ProteinViewer: ObservableObject {
     
     // 测量相关函数
     func addMeasurementPoint(_ atomIndex: Int) {
-        print("添加测量点: \(atomIndex)，当前已有点数: \(measurementPoints.count)")
+        print("==== 添加测量点 ==== : 索引=\(atomIndex)，当前测量点数=\(measurementPoints.count)")
         
+        // 验证原子是否存在
+        guard let atom = atomEntityMap[atomIndex] else {
+            print("错误：无法找到索引为\(atomIndex)的原子实体")
+            return
+        }
+        
+        // 如果已有两个点，清除现有测量
         if measurementPoints.count >= 2 {
+            print("已有两个测量点，清除现有测量")
             clearMeasurement()
         }
         
+        // 添加测量点
         measurementPoints.append(atomIndex)
+        print("添加测量点成功，当前测量点列表：\(measurementPoints)")
         
-        if measurementPoints.count == 2 {
-            createMeasurementLine()
-        }
-        
-        // 确保原子可见并应用特殊颜色，但不改变大小
-        if let atomEntity = atomEntityMap[atomIndex] {
-            atomEntity.isEnabled = true
-            
-            // 应用特殊材质，以区分普通原子
-            var material = SimpleMaterial()
-            material.color = .init(tint: .init(red: 0.0, green: 0.8, blue: 1.0, alpha: 1.0)) // 亮蓝
-            material.roughness = .init(floatLiteral: 0.2)
-            material.metallic = .init(floatLiteral: 0.3)
-
+        // 应用特殊高亮颜色
+        if let atomEntity = atomEntityMap[atomIndex] as? ModelEntity {
+            // 应用鲜明的蓝色高亮
+            let highlightMaterial = SimpleMaterial(
+                color: .cyan,
+                roughness: 0.1, 
+                isMetallic: true
+            )
             
             if let modelMesh = atomEntity.model?.mesh {
-                // 保留原始大小，只改变材质
-                atomEntity.model = ModelComponent(mesh: modelMesh, materials: [material])
+                atomEntity.model = ModelComponent(mesh: modelMesh, materials: [highlightMaterial])
+                print("已为原子\(atomIndex)应用高亮颜色")
             }
-            
-            print("应用测量点颜色效果到原子\(atomIndex)，保持原始大小")
         }
         
-        print("测量点添加完成，当前点数: \(measurementPoints.count)")
+        // 当有两个点时创建测量线
+        if measurementPoints.count == 2 {
+            print("已有两个测量点，准备创建测量线")
+            createMeasurementLineWithDebug()
+        }
+        
+        // 确保界面更新
         objectWillChange.send()
     }
     
+    // 新的測量線创建方法，带有全面的调试输出
+    private func createMeasurementLineWithDebug() {
+        print("\n=========== 創建測量線開始 ===========")
+        
+        // 1. 确保有两个测量点
+        guard measurementPoints.count == 2 else {
+            print("错误：测量点数量不足，无法创建测量线")
+            return
+        }
+        
+        let point1 = measurementPoints[0]
+        let point2 = measurementPoints[1]
+        print("测量点对：\(point1)和\(point2)")
+        
+        // 2. 获取原子实体
+        guard let atom1 = atomEntityMap[point1],
+              let atom2 = atomEntityMap[point2] else {
+            print("错误：无法找到原子实体，atom1存在=\(atomEntityMap[point1] != nil)，atom2存在=\(atomEntityMap[point2] != nil)")
+            return
+        }
+        
+        print("原子实体获取成功")
+        
+        // 3. 计算位置和距离
+        let start = atom1.position
+        let end = atom2.position
+        let midpoint = (start + end) / 2
+        let direction = normalize(end - start)
+        let distance = length(end - start)
+        
+        print("位置计算结果：起点=\(start)，终点=\(end)，中点=\(midpoint)，方向=\(direction)，距离=\(distance)")
+        
+        // 4. 清除现有测量线
+        print("清除现有测量线，数量=\(measurementLines.count)")
+        for line in measurementLines {
+            line.removeFromParent()
+        }
+        measurementLines.removeAll()
+        
+        // 5. 创建和添加线条
+        print("开始创建测量线元素")
+        
+        // 创建一个超大尺寸的线条，确保可见
+        let lineRadius: Float = 0.05 // 使用绝对值而非相对值
+        let line = ModelEntity(mesh: .generateCylinder(height: distance, radius: lineRadius))
+        line.position = midpoint
+        print("主线创建成功，位置=\(midpoint)，半径=\(lineRadius)，高度=\(distance)")
+        
+        // 设置旋转
+        if abs(direction.y) > 0.99 {
+            line.orientation = simd_quatf(angle: direction.y > 0 ? 0 : .pi, axis: [1, 0, 0])
+            print("线条使用Y轴特殊旋转")
+        } else {
+            let rotationAxis = cross(SIMD3<Float>(0, 1, 0), direction)
+            let rotationAngle = acos(direction.y)
+            line.orientation = simd_quatf(angle: rotationAngle, axis: normalize(rotationAxis))
+            print("线条使用标准旋转，轴=\(rotationAxis)，角度=\(rotationAngle)")
+        }
+        
+        // 创建明亮的材质
+        let material = SimpleMaterial(
+            color: .red, 
+            roughness: 0.0,
+            isMetallic: false
+        )
+        line.model?.materials = [material]
+        print("线条材质应用完成，颜色=红色")
+        
+        // 6. 创建球体端点
+        let sphereRadius: Float = 0.08 // 使用绝对值
+        
+        let startSphere = ModelEntity(mesh: .generateSphere(radius: sphereRadius))
+        startSphere.position = start
+        startSphere.model?.materials = [material]
+        print("起点球体创建完成，位置=\(start)，半径=\(sphereRadius)")
+        
+        let endSphere = ModelEntity(mesh: .generateSphere(radius: sphereRadius))
+        endSphere.position = end
+        endSphere.model?.materials = [material]
+        print("终点球体创建完成，位置=\(end)，半径=\(sphereRadius)")
+        
+        // 7. 创建距离标签
+        let distanceText = "\(String(format: "%.2f", distance))Å"
+        print("创建距离标签，文本=\(distanceText)")
+        
+        // 定义标签位置 - 确保在视野中
+        let labelPos = midpoint + SIMD3<Float>(0, 0.15, 0)
+        
+        // 创建大尺寸文本
+        let textMesh = MeshResource.generateText(
+            distanceText,
+            extrusionDepth: 0.01, // 显著增加厚度
+            font: .boldSystemFont(ofSize: 0.2), // 使用粗体大字号
+            containerFrame: CGRect(x: -0.5, y: -0.1, width: 1.0, height: 0.3),
+            alignment: .center,
+            lineBreakMode: .byTruncatingTail
+        )
+        
+        let textEntity = ModelEntity(mesh: textMesh)
+        textEntity.position = labelPos
+        
+        // 使用黄色材质，更容易看见
+        let textMaterial = SimpleMaterial(
+            color: .yellow,
+            roughness: 0.0,
+            isMetallic: false
+        )
+        textEntity.model?.materials = [textMaterial]
+        print("距离标签创建完成，位置=\(labelPos)")
+        
+        // 8. 添加所有元素到场景
+        print("添加所有元素到场景")
+        
+        // 检查根实体是否存在
+        guard let root = rootEntity else {
+            print("严重错误：根实体不存在，无法添加测量线")
+            return
+        }
+        
+        // 先将元素添加到数组
+        measurementLines.append(line)
+        measurementLines.append(startSphere)
+        measurementLines.append(endSphere)
+        measurementLines.append(textEntity)
+        
+        // 再添加到场景层次结构
+        root.addChild(line)
+        root.addChild(startSphere)
+        root.addChild(endSphere)
+        root.addChild(textEntity)
+        
+        print("所有元素已添加到场景和数组中，当前测量线数组大小=\(measurementLines.count)")
+        
+        // 9. 强制刷新
+        objectWillChange.send()
+        print("发送更新通知")
+        
+        print("============ 創建測量線完成 ===========\n")
+    }
+    
+    // 清除测量
     func clearMeasurement() {
+        print("清除所有测量线和测量点")
+        
         // 恢复所有测量点原子的原始颜色
         for index in measurementPoints {
             if let atomEntity = atomEntityMap[index] {
@@ -1420,12 +1764,17 @@ class ProteinViewer: ObservableObject {
             }
         }
         
-        // 移除测量点列表和测量线
+        // 移除测量点列表
         measurementPoints.removeAll()
+        
+        // 移除所有测量线
+        print("移除\(measurementLines.count)个测量线元素")
         for line in measurementLines {
             line.removeFromParent()
         }
         measurementLines.removeAll()
+        
+        // 通知变更
         objectWillChange.send()
     }
     
@@ -1452,8 +1801,10 @@ class ProteinViewer: ObservableObject {
         let direction = normalize(end - start)
         let distance = length(end - start)
         
-        // 创建一个简单的线条
-        let lineRadius = Constants.measurementLineRadius
+        // 使用更粗的线条 - 增加线条半径
+        let lineRadius = Constants.measurementLineRadius * 2.0
+        
+        // 创建主线条 - 使用鲜明的红色
         let line = ModelEntity(mesh: .generateCylinder(height: distance, radius: lineRadius))
         line.position = midpoint
         
@@ -1466,15 +1817,43 @@ class ProteinViewer: ObservableObject {
             line.orientation = simd_quatf(angle: rotationAngle, axis: normalize(rotationAxis))
         }
         
-        // 设置橙色材质，与测量点颜色一致
+        // 设置红色材质，更加鲜明
         var material = SimpleMaterial()
-        material.color = .init(tint: .orange)
-        material.roughness = .init(floatLiteral: 0.2)
-        material.metallic = .init(floatLiteral: 0.3)
+        material.color = .init(tint: .red)
+        material.roughness = .init(floatLiteral: 0.1)
+        material.metallic = .init(floatLiteral: 0.5)
         line.model?.materials = [material]
         
+        // 在两端添加小球体，增强视觉效果
+        let endpointRadius = lineRadius * 1.5
+        
+        // 起点球体
+        let startSphere = ModelEntity(mesh: .generateSphere(radius: endpointRadius))
+        startSphere.position = start
+        startSphere.model?.materials = [material]
+        
+        // 终点球体
+        let endSphere = ModelEntity(mesh: .generateSphere(radius: endpointRadius))
+        endSphere.position = end
+        endSphere.model?.materials = [material]
+        
+        // 添加所有视觉元素
         measurementLines.append(line)
+        measurementLines.append(startSphere)
+        measurementLines.append(endSphere)
+        
         rootEntity?.addChild(line)
+        rootEntity?.addChild(startSphere)
+        rootEntity?.addChild(endSphere)
+        
+        // 创建中点标记 - 可选
+        if distance > 0.5 {
+            let midSphere = ModelEntity(mesh: .generateSphere(radius: endpointRadius * 0.7))
+            midSphere.position = midpoint
+            midSphere.model?.materials = [material]
+            measurementLines.append(midSphere)
+            rootEntity?.addChild(midSphere)
+        }
         
         print("创建测量线，连接原子 \(measurementPoints[0]) 和 \(measurementPoints[1])，距离: \(distance)")
     }
@@ -1489,10 +1868,11 @@ class ProteinViewer: ObservableObject {
         print("selectAtom: 处理索引为\(index)的原子选择")
 
         if selectedAtoms.contains(index) {
-            // 取消选中：恢复原始颜色
+            // 取消选中
             selectedAtoms.remove(index)
             print("取消选择原子\(index)")
-
+            
+            // 仅在取消选择时恢复原始颜色
             let element = atomsData[index].element
             let color = Constants.atomColors[element] ?? SIMD4<Float>(0.8, 0.2, 0.8, 1.0)
             let originalMaterial = SimpleMaterial(
@@ -1508,27 +1888,25 @@ class ProteinViewer: ObservableObject {
                 print("错误：无法获取原子\(index)的网格数据")
             }
         } else {
-            // 选中：变为绿色
+            // 选中原子但不改变颜色
             selectedAtoms.insert(index)
-            print("选择原子\(index)")
-
-            // 使用更鲜艳的绿色和更明显的材质效果
-            let selectedMaterial = SimpleMaterial(
-                color: .orange,
-                roughness: 0.1,
-                isMetallic: true
-            )
-
-            if let modelMesh = atomEntity.model?.mesh {
+            print("选择原子\(index)，保持当前颜色不变")
+            
+            // 不再自动将原子变为绿色或橙色
+            // 仅添加一个高光效果表示被选中，但保持当前颜色
+            if let modelMesh = atomEntity.model?.mesh, let currentMaterial = atomEntity.model?.materials.first as? SimpleMaterial {
+                // 创建新材质，但保持当前颜色，只调整光泽和金属感
+                var selectedMaterial = currentMaterial
+                selectedMaterial.roughness = 0.1  // 更光滑
+                selectedMaterial.metallic = 0.8   // 更有金属感，以便区分
+                
                 atomEntity.model = ModelComponent(mesh: modelMesh, materials: [selectedMaterial])
-                print("已将原子\(index)的颜色更改为绿色")
-            } else {
-                print("错误：无法获取原子\(index)的网格数据")
+                print("已为原子\(index)添加选中状态高光效果，保持颜色不变")
             }
         }
         
-        // 立即更新原子显示
-        updateSelectedAtomVisually(at: index)
+        // 更新选中状态但不更改颜色
+        updateSelectedAtomVisuallyWithoutChangingColor(at: index)
 
         // 强制更新UI
         DispatchQueue.main.async {
@@ -1536,39 +1914,32 @@ class ProteinViewer: ObservableObject {
         }
     }
 
-    // 新增方法：立即更新选中原子的视觉效果
-    private func updateSelectedAtomVisually(at index: Int) {
+    // 新方法：更新选中原子的视觉效果，但不更改颜色
+    private func updateSelectedAtomVisuallyWithoutChangingColor(at index: Int) {
         guard let atomEntity = atomEntityMap[index] else { return }
         
         // 确保原子可见
         atomEntity.isEnabled = true
         
-        // 只更改颜色，不改变大小
         if selectedAtoms.contains(index) {
-            // 使用更鲜艳的绿色和更明显的材质效果
-            let selectedMaterial = SimpleMaterial(
-                color: .green,
-                roughness: 0.1,
-                isMetallic: true
-            )
-
-            if let modelMesh = atomEntity.model?.mesh {
-                atomEntity.model = ModelComponent(mesh: modelMesh, materials: [selectedMaterial])
-                print("已更新原子\(index)的选中颜色为绿色（保持原始大小）")
+            // 如果已选中，只提高光泽度和金属感，不改变颜色
+            if let modelMesh = atomEntity.model?.mesh, let currentMaterial = atomEntity.model?.materials.first as? SimpleMaterial {
+                var material = currentMaterial
+                material.roughness = 0.1
+                material.metallic = 0.8
+                
+                atomEntity.model = ModelComponent(mesh: modelMesh, materials: [material])
+                print("已更新原子\(index)的选中状态，保持颜色不变")
             }
         } else {
-            // 恢复原始颜色
-            let element = atomsData[index].element
-            let color = Constants.atomColors[element] ?? SIMD4<Float>(0.8, 0.2, 0.8, 1.0)
-            let originalMaterial = SimpleMaterial(
-                color: UIColor(red: CGFloat(color.x), green: CGFloat(color.y), blue: CGFloat(color.z), alpha: CGFloat(color.w)),
-                roughness: 0.3,
-                isMetallic: false
-            )
-
-            if let modelMesh = atomEntity.model?.mesh {
-                atomEntity.model = ModelComponent(mesh: modelMesh, materials: [originalMaterial])
-                print("已恢复原子\(index)的原始颜色（保持原始大小）")
+            // 恢复原始材质属性，但保持当前颜色
+            if let modelMesh = atomEntity.model?.mesh, let currentMaterial = atomEntity.model?.materials.first as? SimpleMaterial {
+                var material = currentMaterial
+                material.roughness = 0.3
+                material.metallic = 0.0
+                
+                atomEntity.model = ModelComponent(mesh: modelMesh, materials: [material])
+                print("已恢复原子\(index)的原始材质属性，保持颜色不变")
             }
         }
     }
@@ -1615,7 +1986,7 @@ class ProteinViewer: ObservableObject {
         let size = maxBounds - minBounds
         let maxExtent = max(size.x, size.y, size.z)
         
-        //  让模型默认尺寸适应 RealityView 空间
+        // ✅ 让模型默认尺寸适应 RealityView 空间
         let idealModelSize: Float = 0.6 // 适应窗口默认大小
         let scaleFactor = idealModelSize / maxExtent
         
@@ -1656,6 +2027,7 @@ class ProteinViewer: ObservableObject {
         var elementCounts: [String: Int] = [:] // 用于记录每种元素的原子数量
         var oxygenTypes: [String: Int] = [:] // 专门跟踪不同类型的氧原子
         var unknownElementCount = 0 // 跟踪未知元素(X)的数量
+        
         
         // 用于检测氧原子坐标重复
         var oxygenCoordinates: [(Float, Float, Float)] = []
@@ -2083,8 +2455,11 @@ class ProteinViewer: ObservableObject {
         return displayMode
     }
     
-    func getAtomRadius(for element: String) -> Float {
-        return Constants.atomRadii[element] ?? 0.25
+    // 根据元素获取原子半径
+    private func getAtomRadius(for element: String) -> Float {
+        // 使用ProteinViewer内部的Constants
+        let uppercaseElement = element.uppercased()
+        return Constants.vanDerWaalsRadii[uppercaseElement] ?? 0.04  // 默认半径为0.04
     }
     
     func getAtomColor(for element: String) -> SIMD4<Float> {
@@ -2169,7 +2544,10 @@ class ProteinViewer: ObservableObject {
         let chains = extractChains()
         
         if chains.isEmpty {
-            print("未找到有效的蛋白质链")
+            print("未找到有效的蛋白质链，尝试创建基于所有碳原子的简单飘带模型")
+            
+            // 创建一个基于所有碳原子的简单飘带模型
+            await createSimpleRibbonFromCarbonAtoms()
             return
         }
         
@@ -2182,7 +2560,7 @@ class ProteinViewer: ObservableObject {
         
         // 为每条链创建飘带
         for (chainIndex, chain) in chains.enumerated() {
-            if chain.alphaCarbon.count >= 3 {
+            if chain.alphaCarbon.count >= 2 {
                 // 计算平滑曲线
                 let (curvePoints, normals, secondaryStructures) = generateSmoothCurve(chain.alphaCarbon, chain.secondaryStructures)
                 
@@ -2205,6 +2583,85 @@ class ProteinViewer: ObservableObject {
         }
         
         print("蛋白质飘带模型创建完成")
+    }
+    
+    // 创建基于所有碳原子的简单飘带模型
+    private func createSimpleRibbonFromCarbonAtoms() async {
+        // 收集所有碳原子
+        var carbonAtoms: [SIMD3<Float>] = []
+        var carbonIndices: [Int] = []
+        
+        for (index, atom) in atomsData.enumerated() {
+            if atom.element.uppercased() == "C" {
+                carbonAtoms.append(atom.position)
+                carbonIndices.append(index)
+            }
+        }
+        
+        // 如果碳原子太少，无法创建飘带
+        if carbonAtoms.count < 2 {
+            print("碳原子数量不足，无法创建飘带模型")
+            return
+        }
+        
+        print("找到\(carbonAtoms.count)个碳原子，创建简单飘带模型")
+        
+        // 隐藏所有原子
+        for (_, atomEntity) in atomEntityMap {
+            atomEntity.isEnabled = false
+        }
+        
+        // 对碳原子进行排序，使相邻原子在空间上尽可能靠近
+        // 使用贪心算法构建路径
+        var sortedAtoms: [SIMD3<Float>] = [carbonAtoms[0]]
+        var sortedIndices: [Int] = [carbonIndices[0]]
+        var remainingIndices = Set(carbonIndices[1...])
+        
+        while !remainingIndices.isEmpty {
+            let lastPos = sortedAtoms.last!
+            var minDist = Float.greatestFiniteMagnitude
+            var nextIdx = -1
+            
+            for idx in remainingIndices {
+                let pos = atomsData[idx].position
+                let dist = length(pos - lastPos)
+                if dist < minDist {
+                    minDist = dist
+                    nextIdx = idx
+                }
+            }
+            
+            if nextIdx != -1 && minDist < 3.0 { // 只连接距离合理的原子
+                sortedAtoms.append(atomsData[nextIdx].position)
+                sortedIndices.append(nextIdx)
+                remainingIndices.remove(nextIdx)
+            } else {
+                // 如果没有找到合适的下一个原子，开始一个新的路径段
+                if remainingIndices.isEmpty { break }
+                let newStart = remainingIndices.first!
+                sortedAtoms.append(atomsData[newStart].position)
+                sortedIndices.append(newStart)
+                remainingIndices.remove(newStart)
+            }
+        }
+        
+        // 为这些碳原子创建一个默认的二级结构数组（全部设为loop）
+        let defaultStructures = Array(repeating: SecondaryStructure.loop, count: sortedAtoms.count)
+        
+        // 计算平滑曲线
+        let (curvePoints, normals, _) = generateSmoothCurve(sortedAtoms, defaultStructures)
+        
+        // 创建飘带几何体
+        if let ribbonEntity = createRibbonGeometry(
+            curvePoints: curvePoints,
+            normals: normals,
+            secondaryStructures: defaultStructures,
+            chainIndex: 0
+        ) {
+            // 添加到场景
+            atomsEntity.addChild(ribbonEntity)
+            print("创建了基于\(sortedAtoms.count)个碳原子的简单飘带模型")
+        }
     }
     
     // 提取每条链的Cα原子和二级结构信息
@@ -2296,7 +2753,7 @@ class ProteinViewer: ObservableObject {
             }
             
             // 如果链中有足够多的Cα原子，则添加该链
-            if alphaCarbon.count >= 3 {
+            if alphaCarbon.count >= 2 {  // 从3降低到2，允许更短的链
                 let chain = RibbonChain(
                     alphaCarbon: alphaCarbon,
                     residueNumbers: residueNumbers,
@@ -2352,40 +2809,53 @@ class ProteinViewer: ObservableObject {
         // alpha碳通常连接有N原子、C原子和侧链
         var hasConnectionToN = false
         var hasConnectionToC = false
+        var hasConnectionToO = false
         
         // 检查与当前原子距离在合理范围内的其他原子
         let alphaC_N_BondLength: Float = 1.5 // CA-N键的典型长度约为1.5埃
         let alphaC_C_BondLength: Float = 1.5 // CA-C键的典型长度约为1.5埃
+        let alphaC_O_BondLength: Float = 2.4 // CA-O的距离通常较远，但在肽键中有一定关系
         
+        // 放宽距离容差
+        let distanceTolerance: Float = 0.5 // 增加容差，从0.3增加到0.5
+        
+        // 计算与其他原子的距离，寻找可能的连接
         for otherAtom in atomsData {
             if otherAtom.index == atom.index { continue } // 跳过自身
             
             let distance = length(atom.position - otherAtom.position)
             
             // 检查是否存在与N原子的合理距离
-            if otherAtom.element.uppercased() == "N" && abs(distance - alphaC_N_BondLength) < 0.3 {
+            if otherAtom.element.uppercased() == "N" && abs(distance - alphaC_N_BondLength) < distanceTolerance {
                 hasConnectionToN = true
             }
             
             // 检查是否存在与C原子的合理距离
-            if otherAtom.element.uppercased() == "C" && abs(distance - alphaC_C_BondLength) < 0.3 {
+            if otherAtom.element.uppercased() == "C" && abs(distance - alphaC_C_BondLength) < distanceTolerance {
                 hasConnectionToC = true
             }
             
-           
-            if hasConnectionToN && hasConnectionToC {
+            // 检查是否存在与O原子的合理距离（肽键中的羰基氧）
+            if otherAtom.element.uppercased() == "O" && distance < alphaC_O_BondLength {
+                hasConnectionToO = true
+            }
+            
+            // 如果找到足够的证据，提前返回
+            if (hasConnectionToN && hasConnectionToC) || 
+               (hasConnectionToN && hasConnectionToO) || 
+               (hasConnectionToC && hasConnectionToO) {
                 return true
             }
         }
         
         // 对于只有部分信息的结构，我们放宽条件
-        // 只要连接有N或C就认为可能是alpha碳
-        return hasConnectionToN || hasConnectionToC
+        // 只要连接有N、C或O中的任意一个就认为可能是alpha碳
+        return hasConnectionToN || hasConnectionToC || hasConnectionToO
     }
     
     // 从Cα原子坐标生成平滑曲线
     private func generateSmoothCurve(_ points: [SIMD3<Float>], _ structures: [SecondaryStructure]) -> (points: [SIMD3<Float>], normals: [SIMD3<Float>], structures: [SecondaryStructure]) {
-        guard points.count >= 3 else {
+        guard points.count >= 2 else {
             return (
                 points: points,
                 normals: Array(repeating: SIMD3<Float>(0, 1, 0), count: points.count),
@@ -2394,8 +2864,8 @@ class ProteinViewer: ObservableObject {
         }
         
         // 使用Cardinal样条曲线实现平滑的曲线
-        let resolution = 6 // 增加分辨率，使曲线更加平滑
-        let tension: Float = 0.3 // 降低曲线张力，使曲线更加平滑
+        let resolution = 8 // 增加分辨率，从6增加到8，使曲线更加平滑
+        let tension: Float = 0.2 // 降低曲线张力，从0.3降低到0.2，使曲线更加平滑
         
         var curvePoints: [SIMD3<Float>] = []
         var normals: [SIMD3<Float>] = []
@@ -2405,14 +2875,14 @@ class ProteinViewer: ObservableObject {
         var smoothedPoints = points
         
         // 多次应用拉普拉斯平滑
-        let smoothingIterations = 2
+        let smoothingIterations = 3 // 增加平滑迭代次数，从2增加到3
         for _ in 0..<smoothingIterations {
             var newPoints = smoothedPoints
             
             // 保持端点不变
             for i in 1..<(smoothedPoints.count - 1) {
-                // 拉普拉斯平滑 - 取前后点的平均值
-                newPoints[i] = (smoothedPoints[i-1] + smoothedPoints[i] * 2 + smoothedPoints[i+1]) / 4
+                // 拉普拉斯平滑 - 使用加权平均，中间点权重更高
+                newPoints[i] = (smoothedPoints[i-1] * 0.25 + smoothedPoints[i] * 0.5 + smoothedPoints[i+1] * 0.25)
             }
             
             smoothedPoints = newPoints
@@ -2437,11 +2907,11 @@ class ProteinViewer: ObservableObject {
             // 根据二级结构调整间距系数
             let spacingFactor: Float
             if structures[i] == .helix {
-                spacingFactor = 1.3 // α-螺旋间距稍大
+                spacingFactor = 1.2 // α-螺旋间距适中，从1.3降低到1.2
             } else if structures[i] == .sheet {
-                spacingFactor = 1.2 // β-折叠间距适中
+                spacingFactor = 1.1 // β-折叠间距较小，从1.2降低到1.1
             } else {
-                spacingFactor = 1.1 // Loop保持相对原始间距
+                spacingFactor = 1.05 // Loop间距最小，从1.1降低到1.05
             }
             
             // 计算距离并增加间距
@@ -2678,17 +3148,17 @@ class ProteinViewer: ObservableObject {
         switch secondaryStructure {
         case .helix:
             color = UIColor(red: 1.0, green: 0.2, blue: 0.2, alpha: 1.0) // 红色
-            ribbonWidth = 0.09  // 增加α螺旋的基础宽度
+            ribbonWidth = 0.12  // 增加α螺旋的基础宽度，从0.09增加到0.12
         case .sheet:
             color = UIColor(red: 1.0, green: 0.8, blue: 0.0, alpha: 1.0) // 黄色
-            ribbonWidth = 0.06  // 保持β折叠宽度不变
+            ribbonWidth = 0.08  // 增加β折叠宽度，从0.06增加到0.08
         case .loop:
             color = UIColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 1.0) // 蓝色
-            ribbonWidth = 0.03  // 保持loop较窄
+            ribbonWidth = 0.04  // 增加loop宽度，从0.03增加到0.04
         }
         
         // 检查曲线是否足够长
-        if secondaryStructure == .helix && curvePoints.count < 10 {
+        if secondaryStructure == .helix && curvePoints.count < 8 {
             // 对于太短的α-螺旋，使用普通飘带表示
             return createRibbonGeometryEnhanced(
                 curvePoints: curvePoints,
@@ -2753,13 +3223,13 @@ class ProteinViewer: ObservableObject {
         var helixNormals: [SIMD3<Float>] = []
         
         // 设置螺旋参数
-        let radius = width * 0.9        // 增大螺旋半径
+        let radius = width * 1.0        // 增大螺旋半径，从0.9增加到1.0
         let pitch = width * 1.2         // 保持螺旋间距不变
-        let circleSegments = 12         // 增加横截面分段数，使螺旋更圆滑
-        let tubeRadius = width * 0.35   // 显著增加管径
+        let circleSegments = 16         // 增加横截面分段数，从12增加到16，使螺旋更圆滑
+        let tubeRadius = width * 0.4   // 增加管径，从0.35增加到0.4
         
         // 确保有足够的点来创建平滑的螺旋
-        let minPointsNeeded = max(10, smoothedPoints.count)
+        let minPointsNeeded = max(12, smoothedPoints.count)  // 增加最小点数，从10增加到12
         var interpolatedPoints = [SIMD3<Float>]()
         var interpolatedNormals = [SIMD3<Float>]()
         
@@ -2889,8 +3359,8 @@ class ProteinViewer: ObservableObject {
             // 创建材质
             var material = PhysicallyBasedMaterial()
             material.baseColor = PhysicallyBasedMaterial.BaseColor(tint: color)
-            material.roughness = 0.1  // 更光滑
-            material.metallic = 0.2   // 更有金属感
+            material.roughness = 0.05  // 更光滑，从0.1降低到0.05
+            material.metallic = 0.3   // 更有金属感，从0.2增加到0.3
             
             helixEntity.model?.materials = [material]
             return helixEntity
@@ -3345,238 +3815,688 @@ class ProteinViewer: ObservableObject {
     }
     
     private func createProteinSurface() async {
-        print("创建表面模型")
+        print("【调试】开始创建表面模型 - 按残基分组创建连续表面")
         
+        // 添加异常处理
+        do {
         // 创建表面实体
         let surfaceEntity = ModelEntity()
         surfaceEntity.name = "protein_surface"
-        
-        // 根据残基类型创建不同颜色的材质字典
-        var residueMaterials: [String: PhysicallyBasedMaterial] = [:]
+            print("【调试】创建了表面根实体: \(surfaceEntity.name)")
         
         // 设置通用透明度
-        let transparencyLevel: Float = 0.4  // 降低透明度从0.3到0.2使模型更透明
+            let transparencyLevel: Float = 0.85  // 降低透明度，使模型更可见
+            print("【调试】设置材质透明度: \(transparencyLevel)")
         
-        // 疏水性残基 - 灰色
+            // 使用更鲜明的颜色和更好的材质效果
+            // 疏水性残基 - 白色
         var hydrophobicMaterial = PhysicallyBasedMaterial()
-        hydrophobicMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor.gray.withAlphaComponent(CGFloat(transparencyLevel)))
-        hydrophobicMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.0)
-        hydrophobicMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.5)
+            hydrophobicMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor(white: 0.9, alpha: 0.8))
+            hydrophobicMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.3)
+            hydrophobicMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.2)
         hydrophobicMaterial.blending = .transparent(opacity: .init(floatLiteral: transparencyLevel))
         
-        // 极性不带电残基 - 绿色
+            // 极性不带电残基 - 更鲜艳的绿色
         var polarMaterial = PhysicallyBasedMaterial()
-        polarMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor.green.withAlphaComponent(CGFloat(transparencyLevel)))
-        polarMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.0)
-        polarMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.5)
+            polarMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor(red: 0.1, green: 0.9, blue: 0.3, alpha: 0.8))
+            polarMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.3)
+            polarMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.2)
         polarMaterial.blending = .transparent(opacity: .init(floatLiteral: transparencyLevel))
         
-        // 带负电（酸性）残基 - 红色
+            // 带负电（酸性）残基 - 鲜红色
         var acidicMaterial = PhysicallyBasedMaterial()
-        acidicMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor.red.withAlphaComponent(CGFloat(transparencyLevel)))
-        acidicMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.0)
-        acidicMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.5)
+            acidicMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor(red: 1.0, green: 0.1, blue: 0.1, alpha: 0.8))
+            acidicMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.3)
+            acidicMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.2)
         acidicMaterial.blending = .transparent(opacity: .init(floatLiteral: transparencyLevel))
         
-        // 带正电（碱性）残基 - 蓝色
+            // 带正电（碱性）残基 - 鲜蓝色
         var basicMaterial = PhysicallyBasedMaterial()
-        basicMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor.blue.withAlphaComponent(CGFloat(transparencyLevel)))
-        basicMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.0)
-        basicMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.5)
+            basicMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor(red: 0.1, green: 0.3, blue: 1.0, alpha: 0.8))
+            basicMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.3)
+            basicMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.2)
         basicMaterial.blending = .transparent(opacity: .init(floatLiteral: transparencyLevel))
         
-        // 芳香族残基 - 紫色
-        var aromaticMaterial = PhysicallyBasedMaterial()
-        aromaticMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor.purple.withAlphaComponent(CGFloat(transparencyLevel)))
-        aromaticMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.0)
-        aromaticMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.5)
-        aromaticMaterial.blending = .transparent(opacity: .init(floatLiteral: transparencyLevel))
-        
-        // 默认材质 - 浅灰色
+            // 默认材质 - 淡紫色
         var defaultMaterial = PhysicallyBasedMaterial()
-        defaultMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor.lightGray.withAlphaComponent(CGFloat(transparencyLevel)))
-        defaultMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.0)
-        defaultMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.5)
+            defaultMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor(red: 0.8, green: 0.7, blue: 0.9, alpha: 0.75))
+            defaultMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.25)
+            defaultMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.2)
         defaultMaterial.blending = .transparent(opacity: .init(floatLiteral: transparencyLevel))
         
-        // 将残基名称映射到材质
-        // 疏水性残基：ALA, LEU, VAL
+            print("【调试】创建了5种材质：疏水性、极性、酸性、碱性和默认材质")
+            
+            // 将材质添加到字典
+            var residueMaterials: [String: PhysicallyBasedMaterial] = [:]
         residueMaterials["ALA"] = hydrophobicMaterial
-        residueMaterials["LEU"] = hydrophobicMaterial
         residueMaterials["VAL"] = hydrophobicMaterial
         residueMaterials["ILE"] = hydrophobicMaterial
+            residueMaterials["LEU"] = hydrophobicMaterial
         residueMaterials["MET"] = hydrophobicMaterial
+            residueMaterials["PHE"] = hydrophobicMaterial
+            residueMaterials["TRP"] = hydrophobicMaterial
         residueMaterials["PRO"] = hydrophobicMaterial
         residueMaterials["GLY"] = hydrophobicMaterial
         
-        // 极性不带电残基：SER, THR, ASN
         residueMaterials["SER"] = polarMaterial
         residueMaterials["THR"] = polarMaterial
         residueMaterials["ASN"] = polarMaterial
         residueMaterials["GLN"] = polarMaterial
+            residueMaterials["TYR"] = polarMaterial
         residueMaterials["CYS"] = polarMaterial
         
-        // 带负电（酸性）残基：ASP, GLU
         residueMaterials["ASP"] = acidicMaterial
         residueMaterials["GLU"] = acidicMaterial
         
-        // 带正电（碱性）残基：LYS, ARG
         residueMaterials["LYS"] = basicMaterial
         residueMaterials["ARG"] = basicMaterial
         residueMaterials["HIS"] = basicMaterial
         
-        // 芳香族残基：PHE, TYR, TRP
-        residueMaterials["PHE"] = aromaticMaterial
-        residueMaterials["TYR"] = aromaticMaterial
-        residueMaterials["TRP"] = aromaticMaterial
-        
-        // 为每个原子创建球体 - 显著缩小半径
-        let scaleFactor: Float = 0.4 // 将原来的0.6缩小到0.4
-        
-        for (i, atom) in atomsData.enumerated() {
-            // 获取原始半径并缩小
-            let originalRadius = getAtomRadius(element: atom.element)
-            let radius = originalRadius * scaleFactor
+            // 为元素类型也添加对应材质
+            residueMaterials["C"] = hydrophobicMaterial
+            residueMaterials["H"] = hydrophobicMaterial
+            residueMaterials["N"] = polarMaterial
+            residueMaterials["O"] = acidicMaterial
+            residueMaterials["S"] = polarMaterial
+            residueMaterials["P"] = acidicMaterial
             
-            // 获取该原子所属的残基信息
-            var residueName = "UNK"
-            if let pdbAtom = getPDBAtom(at: i) {
-                residueName = pdbAtom.residueName
+            print("【调试】配置了所有残基类型和元素的材质映射关系")
+            
+            // ======= 新增：按残基或链ID组织原子 =======
+            
+            // 1. 尝试按残基组织原子（优先使用PDB原子信息）
+            var atomsByResidue: [String: [AtomData]] = [:]
+            var residueNames: [String] = []
+            var residueCount = 0
+            
+            if !pdbAtomsData.isEmpty {
+                print("【调试】使用PDB数据按残基组织原子")
+                
+                // 创建一个映射来找到原子的PDB信息
+                var atomToPDBMapping: [Int: Int] = [:]
+                
+                // 建立atom索引到PDB索引的映射
+                for (i, atomData) in atomsData.enumerated() {
+                    var bestMatchIndex = -1
+                    var bestMatchDistance: Float = 0.05 // 匹配阈值
+                    
+                    for (j, pdbAtom) in pdbAtomsData.enumerated() {
+                        if pdbAtom.element.uppercased() == atomData.element.uppercased() {
+                            let dist = length(atomData.position - SIMD3<Float>(pdbAtom.x, pdbAtom.y, pdbAtom.z))
+                            if dist < bestMatchDistance {
+                                bestMatchDistance = dist
+                                bestMatchIndex = j
+                            }
+                        }
+                    }
+                    
+                    if bestMatchIndex >= 0 {
+                        atomToPDBMapping[i] = bestMatchIndex
+                    }
+                }
+                
+                // 使用映射按残基组织原子
+                for (atomIndex, pdbIndex) in atomToPDBMapping {
+                    let pdbAtom = pdbAtomsData[pdbIndex]
+                    // 创建一个包含链ID和残基编号的唯一标识符
+                    let residueKey = "\(pdbAtom.chainID)_\(pdbAtom.residueName)_\(pdbAtom.residueNumber)"
+                    
+                    if atomsByResidue[residueKey] == nil {
+                        atomsByResidue[residueKey] = []
+                        residueNames.append(residueKey)
+                        residueCount += 1
+                    }
+                    
+                    atomsByResidue[residueKey]?.append(atomsData[atomIndex])
+                }
+                
+                print("【调试】按残基分组：找到\(residueCount)个残基组")
             }
             
-            // 根据残基类型选择材质
-            let material = residueMaterials[residueName] ?? defaultMaterial
+            // 2. 如果未能按残基组织，退回到按元素分组
+            if residueCount == 0 {
+                print("【调试】无法使用残基信息，按元素类型分组")
+                
+                for (i, atom) in atomsData.enumerated() {
+                    let elementKey = "ELEM_\(atom.element.uppercased())"
+                    
+                    if atomsByResidue[elementKey] == nil {
+                        atomsByResidue[elementKey] = []
+                        residueNames.append(elementKey)
+                    }
+                    
+                    atomsByResidue[elementKey]?.append(atom)
+                }
+                
+                print("【调试】按元素分组：找到\(atomsByResidue.count)种元素组")
+            }
+            
+            // 3. 创建每个残基/元素组的表面
+            var surfacesCreated = 0
+            
+            for residueKey in residueNames {
+                guard let atoms = atomsByResidue[residueKey], !atoms.isEmpty else { continue }
+                
+                // 暂停一下避免UI冻结
+                if surfacesCreated % 5 == 0 && surfacesCreated > 0 {
+                    try await Task.sleep(nanoseconds: 1_000_000) // 1毫秒
+                }
+                
+                print("【调试】处理残基/元素组: \(residueKey), 原子数: \(atoms.count)")
+                
+                // 确定材质
+                var material: PhysicallyBasedMaterial
+                if residueKey.starts(with: "ELEM_") {
+                    // 元素组使用元素材质
+                    let elemType = String(residueKey.dropFirst(5))
+                    material = residueMaterials[elemType] ?? defaultMaterial
+                } else {
+                    // 残基组使用残基类型材质
+                    let parts = residueKey.split(separator: "_")
+                    if parts.count >= 2 {
+                        let residueType = String(parts[1])
+                        material = residueMaterials[residueType] ?? defaultMaterial
+                    } else {
+                        material = defaultMaterial
+                    }
+                }
+                
+                // 为该残基/元素组创建表面
+                // 放宽条件：只要有2个以上的原子就尝试创建表面
+                if atoms.count >= 2 {
+                    print("【调试】为\(residueKey)创建连续表面")
+                    
+                    // 调用优化的连续表面创建函数，放宽条件
+                    if let residueSurface = createResidueSimplifiedSurface(atoms: atoms, material: material, residueName: residueKey) {
+                        surfaceEntity.addChild(residueSurface)
+                        surfacesCreated += 1
+                        print("【调试】成功为\(residueKey)创建了表面")
+                    } else {
+                        print("【调试】为\(residueKey)创建连续表面失败，回退到简单表示")
+                        // 创建简单球体表示作为后备
+                        let fallbackSurface = createFallbackResidueBlob(atoms: atoms, material: material)
+                        surfaceEntity.addChild(fallbackSurface)
+                        surfacesCreated += 1
+                    }
+                } else if atoms.count == 1 {
+                    // 对于单个原子，创建一个较大的球体
+                    let atom = atoms[0]
+                    let radius = getAtomRadius(for: atom.element) * 2.0 // 使用较大半径
+                    let sphere = ModelEntity(mesh: .generateSphere(radius: radius))
+                    sphere.position = atom.position
+                    sphere.model?.materials = [material]
+                    surfaceEntity.addChild(sphere)
+                    surfacesCreated += 1
+                    print("【调试】为单原子\(residueKey)创建了球体表示")
+                }
+            }
+            
+            print("【调试】总结：创建了\(surfacesCreated)个残基/元素表面")
+            
+            // 整体缩放表面模型
+            surfaceEntity.scale = [0.92, 0.92, 0.92]
+            print("【调试】表面模型整体缩放为0.92")
+            
+            // 检查表面实体是否包含任何子实体
+            if surfaceEntity.children.isEmpty {
+                print("【调试】警告：表面实体没有任何子实体！创建表面模型失败。")
+                // 添加一个默认的球体
+                let defaultSphere = ModelEntity(mesh: .generateSphere(radius: 0.05))
+                defaultSphere.model?.materials = [defaultMaterial]
+                surfaceEntity.addChild(defaultSphere)
+                print("【调试】添加了一个默认球体作为占位符")
+                        } else {
+                print("【调试】表面实体包含\(surfaceEntity.children.count)个子实体")
+            }
+            
+            // 添加到场景
+            atomsEntity.addChild(surfaceEntity)
+            print("【调试】将表面实体添加到atomsEntity")
+            
+            // 确保表面模型可见
+            surfaceEntity.isEnabled = true
+            print("【调试】已启用表面模型可见性")
+            
+        } catch {
+            print("【调试】表面模型创建过程中出现异常: \(error.localizedDescription)")
+            // 异常情况下创建一个简单的表面模型
+            createFallbackSurface()
+        }
+    }
+    
+    // 为单个残基创建优化的连续表面 - 放宽条件，更适合残基
+    private func createResidueSimplifiedSurface(atoms: [AtomData], material: PhysicallyBasedMaterial, residueName: String) -> ModelEntity? {
+        print("【调试-残基表面】为\(residueName)创建连续表面，含\(atoms.count)个原子")
+        
+        // 放宽条件：只要有2个以上原子就创建
+        if atoms.count < 2 {
+            print("【调试-残基表面】\(residueName)原子数不足")
+            return nil
+        }
+        
+        // 创建残基表面实体
+        let residueSurface = ModelEntity()
+        residueSurface.name = "residue_surface_\(residueName)"
+        
+        // 步骤1: 创建基础表面 - 每个原子创建较大的球体
+        var atomSpheres: [ModelEntity] = []
+        let sphereScale: Float = 1.6 // 增大球体半径使其重叠
+        
+        for atom in atoms {
+            let element = atom.element
+            let radius = getAtomRadius(for: element) * sphereScale
             
             let sphere = ModelEntity(mesh: .generateSphere(radius: radius))
             sphere.position = atom.position
             sphere.model?.materials = [material]
-            surfaceEntity.addChild(sphere)
+            atomSpheres.append(sphere)
+            residueSurface.addChild(sphere)
         }
         
-        // 整体缩小表面模型
-        surfaceEntity.scale = [0.85, 0.85, 0.85]
+        // 步骤2: 添加原子间连接，使表面更连续
+        if atoms.count >= 2 {
+            // 查找应该连接的原子对
+            var connectionsMade = 0
+            for i in 0..<atoms.count {
+                for j in (i+1)..<atoms.count {
+                    let atom1 = atoms[i]
+                    let atom2 = atoms[j]
+                    let distance = length(atom1.position - atom2.position)
+                    
+                    // 放宽连接条件，允许更远的连接
+                    if distance < 0.25 { // 从0.15增加到0.25
+                        // 创建连接
+                        let midPoint = (atom1.position + atom2.position) / 2
+                        let direction = normalize(atom2.position - atom1.position)
+                        
+                        // 使用更粗的连接体
+                        let connectionRadius: Float = 0.045 // 增加半径，确保使用Float类型
+                        let connection = ModelEntity(mesh: .generateCylinder(height: distance * 0.95, radius: connectionRadius))
+                        connection.position = midPoint
+                        
+                        // 设置旋转
+                        if abs(direction.y) > 0.999 {
+                            connection.orientation = simd_quatf(angle: direction.y > 0 ? 0 : .pi, axis: [1, 0, 0])
+                        } else {
+                            let rotationAxis = normalize(cross([0, 1, 0], direction))
+                            let rotationAngle = acos(dot([0, 1, 0], direction))
+                            connection.orientation = simd_quatf(angle: rotationAngle, axis: rotationAxis)
+                        }
+                        
+                        connection.model?.materials = [material]
+                        residueSurface.addChild(connection)
+                        connectionsMade += 1
+                    }
+                }
+            }
+            
+            print("【调试-残基表面】\(residueName)创建了\(connectionsMade)个原子连接")
+        }
+        
+        return residueSurface
+    }
+    
+    // 创建残基的备选表示 - 当无法创建连续表面时使用
+    private func createFallbackResidueBlob(atoms: [AtomData], material: PhysicallyBasedMaterial) -> ModelEntity {
+        let blob = ModelEntity()
+        blob.name = "fallback_blob"
+        
+        // 使用更大的重叠球体
+        for atom in atoms {
+            let element = atom.element
+            let radius = getAtomRadius(for: element) * 2.5 // 使用非常大的半径
+            
+            let sphere = ModelEntity(mesh: .generateSphere(radius: radius))
+            sphere.position = atom.position
+            sphere.model?.materials = [material]
+            blob.addChild(sphere)
+        }
+        
+        return blob
+    }
+    
+    // 添加失败时的备选表面
+    private func createFallbackSurface() {
+        print("【调试】创建备选表面模型")
+        
+        let surfaceEntity = ModelEntity()
+        surfaceEntity.name = "fallback_surface"
+        
+        // 创建一个简单的材质
+        var defaultMaterial = PhysicallyBasedMaterial()
+        defaultMaterial.baseColor = PhysicallyBasedMaterial.BaseColor(tint: UIColor.gray.withAlphaComponent(0.7))
+        defaultMaterial.metallic = PhysicallyBasedMaterial.Metallic(floatLiteral: 0.2)
+        defaultMaterial.roughness = PhysicallyBasedMaterial.Roughness(floatLiteral: 0.3)
+        defaultMaterial.blending = .transparent(opacity: .init(floatLiteral: 0.7))
+        
+        // 创建一个简单的球体
+        let sphere = ModelEntity(mesh: .generateSphere(radius: 0.1))
+        sphere.model?.materials = [defaultMaterial]
+        surfaceEntity.addChild(sphere)
         
         // 添加到场景
         atomsEntity.addChild(surfaceEntity)
+        surfaceEntity.isEnabled = true
+        
+        print("【调试】创建了备选表面模型")
     }
     
-    private func generateSurfaceMesh() -> [Vertex] {
-        var vertices: [Vertex] = []
+    // 重写合并球体表面创建方法，超简化版
+    private func createMergedSpheresSurface(atoms: [AtomData], material: PhysicallyBasedMaterial) -> ModelEntity {
+        print("【调试-合并球体】使用超简化版合并球体方法")
         
-        // 遍历所有原子
-        for atom in atomsData {
-            let radius = getAtomRadius(element: atom.element)
-            let position = atom.position
-            
-            // 为每个原子生成球面顶点
-            let segments = 16
-            let rings = 8
-            
-            for ring in 0..<rings {
-                let phi = Float(ring) * .pi / Float(rings)
-                let sinPhi = sin(phi)
-                let cosPhi = cos(phi)
+        let parentEntity = ModelEntity()
+        parentEntity.name = "simplified_merged_spheres"
+        
+        // 计时开始
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        // 使用较小的球体
+        let scaleFactor: Float = 0.6
+        
+        // 预先创建网格资源以复用
+        let defaultRadius: Float = 0.03 * scaleFactor
+        let sphereMesh = MeshResource.generateSphere(radius: defaultRadius)
+        
+        // 限制处理的原子数量
+        let maxAtoms = min(300, atoms.count)
+        let atomsToProcess = Array(atoms.prefix(maxAtoms))
+        
+        print("【调试-合并球体】处理\(atomsToProcess.count)/\(atoms.count)个原子")
+        
+        // 创建基本原子球体
+        for atom in atomsToProcess {
+            let sphere = ModelEntity(mesh: sphereMesh)
+            sphere.position = atom.position
+            sphere.model?.materials = [material]
+            parentEntity.addChild(sphere)
+        }
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        print("【调试-合并球体】创建了\(atomsToProcess.count)个球体，用时\(endTime - startTime)秒")
+        
+        return parentEntity
+    }
+    
+    // 辅助函数 - 获取元素的颜色作为UIColor
+    private func getElementColor(_ element: String) -> UIColor {
+        // 根据元素类型返回合适的颜色
+        let uppercaseElement = element.uppercased()
+        switch uppercaseElement {
+        case "C": return UIColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1.0)  // 碳 - 灰色
+        case "N": return UIColor(red: 0.2, green: 0.2, blue: 0.8, alpha: 1.0)  // 氮 - 蓝色
+        case "O": return UIColor(red: 0.9, green: 0.2, blue: 0.2, alpha: 1.0)  // 氧 - 红色
+        case "H": return UIColor(red: 0.9, green: 0.9, blue: 0.9, alpha: 1.0)  // 氢 - 白色
+        case "S": return UIColor(red: 0.9, green: 0.9, blue: 0.0, alpha: 1.0)  // 硫 - 黄色
+        case "P": return UIColor(red: 0.9, green: 0.5, blue: 0.0, alpha: 1.0)  // 磷 - 橙色
+        default: return UIColor(red: 0.8, green: 0.8, blue: 0.8, alpha: 1.0)   // 默认 - 浅灰色
+        }
+    }
+    
+    // 辅助函数 - 混合两种颜色
+    private func blendColors(_ color1: UIColor, _ color2: UIColor) -> UIColor {
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        
+        color1.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        color2.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        
+        return UIColor(red: (r1 + r2) / 2, 
+                      green: (g1 + g2) / 2, 
+                      blue: (b1 + b2) / 2, 
+                      alpha: (a1 + a2) / 2)
+    }
+    
+    // 分子信息
+    @Published var pdbInfo: PDBInfo? = nil
+    
+    // MARK: - 原子颜色修改
+    
+    // 存储已修改颜色的原子信息
+    private var modifiedAtomColors: [Int: UIColor] = [:]
+    
+    // 改变原子颜色的方法
+    func changeAtomColor(at index: Int, to color: UIColor) async {
+        print("ProteinViewer: 改变原子颜色，索引: \(index)")
+        
+        // 检查索引有效性
+        guard index >= 0 && index < atomsData.count else {
+            print("ProteinViewer: 错误 - 原子索引超出范围: \(index)")
+            return
+        }
+        
+        // 获取原子实体
+        guard let atomEntity = atomEntityMap[index] as? ModelEntity else {
+            print("ProteinViewer: 错误 - 找不到原子实体，索引: \(index)")
+            return
+        }
+        
+        // 如果是第一次修改这个原子的颜色，保存原始颜色信息
+        if modifiedAtomColors[index] == nil {
+            // 保存修改记录，但这里我们只记录被修改的事实，而不需要保存原色（因为重置时会用元素默认色）
+            modifiedAtomColors[index] = color
+        } else {
+            // 已经修改过，更新记录
+            modifiedAtomColors[index] = color
+        }
+        
+        // 创建新材质，使用与createRealityKitModel方法相同的设置
+        var material = SimpleMaterial()
+        material.color = .init(tint: color)
+        material.roughness = .init(floatLiteral: 0.5)  // 增加粗糙度
+        material.metallic = .init(floatLiteral: 0.05)  // 大幅降低金属感
+        
+        // 应用新材质
+        atomEntity.model?.materials = [material]
+        
+        print("ProteinViewer: 成功更改原子颜色，索引: \(index)")
+    }
+    
+    // 重置指定原子到其元素默认颜色
+    private func resetAtomToDefaultColor(at index: Int) {
+        print("重置原子颜色，索引: \(index)")
+        
+        guard index >= 0 && index < atomsData.count,
+              let atomEntity = atomEntityMap[index] as? ModelEntity else {
+            print("无法重置原子颜色，索引无效或实体不存在: \(index)")
+            return
+        }
+        
+        // 获取原子元素
+        let element = atomsData[index].element.uppercased()
+        
+        // 从Constants中获取元素默认颜色
+        let colorRGBA = Constants.atomColors[element] ?? SIMD4<Float>(0.8, 0.8, 0.8, 1.0) // 默认灰色
+        
+        // 创建UIColor
+        let defaultColor = UIColor(
+            red: CGFloat(colorRGBA.x),
+            green: CGFloat(colorRGBA.y),
+            blue: CGFloat(colorRGBA.z),
+            alpha: CGFloat(colorRGBA.w)
+        )
+        
+        // 创建新材质，使用与createRealityKitModel方法相同的设置
+        var material = SimpleMaterial()
+        material.color = .init(tint: defaultColor)
+        material.roughness = .init(floatLiteral: 0.5)  // 增加粗糙度
+        material.metallic = .init(floatLiteral: 0.05)  // 大幅降低金属感
+        
+        // 应用默认材质
+        atomEntity.model?.materials = [material]
+        
+        print("成功重置原子颜色，索引: \(index)")
+    }
+    
+    // 恢复所有修改过颜色的原子到默认颜色
+    private func resetAllModifiedAtomColors() {
+        print("开始重置所有修改过的原子颜色，总共\(modifiedAtomColors.count)个原子需要重置")
+        
+        if modifiedAtomColors.isEmpty {
+            print("没有需要重置的原子颜色")
+            return
+        }
+        
+        for index in modifiedAtomColors.keys {
+            print("重置原子颜色: \(index)")
+            resetAtomToDefaultColor(at: index)
+        }
+        
+        // 清空修改记录
+        modifiedAtomColors.removeAll()
+        print("所有原子颜色已重置完成")
+        
+        // 强制刷新视图
+        objectWillChange.send()
+    }
+    
+    // 将所有原子的颜色修改为指定颜色
+    @MainActor
+    func changeAllAtomsColor(to color: UIColor) async {
+        print("将所有原子的颜色修改为: \(color)")
+        
+        for index in 0..<atomsData.count {
+            if let atomEntity = atomEntityMap[index] as? ModelEntity {
+                // 创建新材质
+                var material = SimpleMaterial()
+                material.color = .init(tint: color)
+                material.roughness = .init(floatLiteral: 0.5)
+                material.metallic = .init(floatLiteral: 0.05)
                 
-                for segment in 0..<segments {
-                    let theta = Float(segment) * 2 * .pi / Float(segments)
-                    let sinTheta = sin(theta)
-                    let cosTheta = cos(theta)
-                    
-                    // 计算顶点位置
-                    let x = position.x + radius * sinPhi * cosTheta
-                    let y = position.y + radius * sinPhi * sinTheta
-                    let z = position.z + radius * cosPhi
-                    
-                    // 计算法线
-                    let normal = SIMD3<Float>(sinPhi * cosTheta, sinPhi * sinTheta, cosPhi)
-                    
-                    // 创建顶点
-                    let vertex = Vertex(
-                        position: SIMD3<Float>(x, y, z),
-                        normal: normal,
-                        index: UInt32(vertices.count)
-                    )
-                    
-                    vertices.append(vertex)
-                }
+                // 应用材质
+                atomEntity.model?.materials = [material]
             }
         }
         
-        return vertices
-    }
-    
-    private func generateSphereVertices(center: SIMD3<Float>, radius: Float) -> [Vertex] {
-        var vertices: [Vertex] = []
-        let segments = 16 // 球体分段数
+        // 发送变更通知
+        objectWillChange.send()
         
-        // 生成球面顶点
-        for i in 0...segments {
-            let phi = Float.pi * Float(i) / Float(segments)
-            let sinPhi = sin(phi)
-            let cosPhi = cos(phi)
-            
-            for j in 0...segments {
-                let theta = 2.0 * Float.pi * Float(j) / Float(segments)
-                let sinTheta = sin(theta)
-                let cosTheta = cos(theta)
-                
-                // 计算顶点位置
-                let x = center.x + radius * sinPhi * cosTheta
-                let y = center.y + radius * sinPhi * sinTheta
-                let z = center.z + radius * cosPhi
-                
-                // 计算法线（从球心指向表面）
-                let normal = normalize(SIMD3<Float>(sinPhi * cosTheta, sinPhi * sinTheta, cosPhi))
-                
-                vertices.append(Vertex(
-                    position: SIMD3<Float>(x, y, z),
-                    normal: normal,
-                    index: UInt32(vertices.count)
-                ))
-            }
+        print("已将所有原子颜色修改为新颜色")
+    }
+
+    // 为测量功能添加一个新的可视化方法
+    private func addVisualMeasurementLine() {
+        guard measurementPoints.count == 2,
+              let atom1 = atomEntityMap[measurementPoints[0]],
+              let atom2 = atomEntityMap[measurementPoints[1]] else {
+            print("测量点不足或无法找到对应原子")
+            return
         }
         
-        return vertices
-    }
-    
-    private func generateSphereIndices(startIndex: UInt32) -> [UInt32] {
-        var indices: [UInt32] = []
-        let segments = 16 // 球体分段数
+        let start = atom1.position
+        let end = atom2.position
+        let midpoint = (start + end) / 2
+        let direction = normalize(end - start)
+        let distance = length(end - start)
         
-        // 生成三角形索引
-        for i in 0..<segments {
-            for j in 0..<segments {
-                let first = startIndex + UInt32(i * (segments + 1) + j)
-                let second = first + 1
-                let third = startIndex + UInt32((i + 1) * (segments + 1) + j)
-                let fourth = third + 1
-                
-                // 第一个三角形
-                indices.append(first)
-                indices.append(second)
-                indices.append(third)
-                
-                // 第二个三角形
-                indices.append(second)
-                indices.append(fourth)
-                indices.append(third)
-            }
+        print("创建测量线: 起点=\(start), 终点=\(end), 距离=\(distance)")
+        
+        // 创建更高级的测量线效果 - 显著增大尺寸
+        
+        // 1. 创建主线 - 使用更大半径和更亮颜色
+        let lineRadius = Constants.measurementLineRadius * 3.0  // 显著增大线条半径
+        let line = ModelEntity(mesh: .generateCylinder(height: distance, radius: lineRadius))
+        line.position = midpoint
+        
+        // 设置旋转
+        if abs(direction.y) > 0.99 {
+            line.orientation = simd_quatf(angle: direction.y > 0 ? 0 : .pi, axis: [1, 0, 0])
+        } else {
+            let rotationAxis = cross(SIMD3<Float>(0, 1, 0), direction)
+            let rotationAngle = acos(direction.y)
+            line.orientation = simd_quatf(angle: rotationAngle, axis: normalize(rotationAxis))
         }
         
-        return indices
-    }
-    
-    private func getAtomRadius(element: String) -> Float {
-        // 返回原子的van der Waals半径（单位：埃米）
-        switch element {
-        case "H": return 1.20
-        case "C": return 1.70
-        case "N": return 1.55
-        case "O": return 1.52
-        case "S": return 1.80
-        case "P": return 1.80
-        default: return 1.50 // 默认值
+        // 创建更亮的发光材质 - 使用标准材质而非物理材质
+        let material = SimpleMaterial(
+            color: .red,
+            roughness: 0.1,
+            isMetallic: true
+        )
+        line.model?.materials = [material]
+        
+        // 2. 创建端点球体 - 增大尺寸
+        let endpointRadius = lineRadius * 2.5  // 显著增大端点球体
+        
+        let startSphere = ModelEntity(mesh: .generateSphere(radius: endpointRadius))
+        startSphere.position = start
+        startSphere.model?.materials = [material]
+        
+        let endSphere = ModelEntity(mesh: .generateSphere(radius: endpointRadius))
+        endSphere.position = end
+        endSphere.model?.materials = [material]
+        
+        // 3. 简化动画效果，使用稳定的高亮显示
+        // 创建一个稳定的增强视觉效果，而非动画
+        
+        // 4. 创建更大的距离标签
+        let distanceText = "\(String(format: "%.2f", distance))Å"
+        createEnhancedDistanceLabel(at: midpoint, text: distanceText, direction: direction)
+        
+        // 将所有实体添加到场景 - 先清除现有的测量线
+        for existingLine in measurementLines {
+            existingLine.removeFromParent()
         }
+        measurementLines.removeAll()
+        
+        // 添加新的测量线元素
+        measurementLines.append(line)
+        measurementLines.append(startSphere)
+        measurementLines.append(endSphere)
+        
+        rootEntity?.addChild(line)
+        rootEntity?.addChild(startSphere)
+        rootEntity?.addChild(endSphere)
+        
+        print("创建高级测量线完成，连接原子 \(measurementPoints[0]) 和 \(measurementPoints[1])，距离: \(distance)Å")
+        
+        // 发送更新通知
+        objectWillChange.send()
+    }
+
+    // 增强版距离标签创建方法
+    private func createEnhancedDistanceLabel(at position: SIMD3<Float>, text: String, direction: SIMD3<Float>) {
+        // 在距离标签位置的显著偏移，确保标签不会被线挡住
+        let labelOffset = SIMD3<Float>(0, 0.1, 0)  // 增大偏移
+        let labelPos = position + labelOffset
+        
+        // 创建一个更大的文本实体
+        let mesh = MeshResource.generateText(
+            text,
+            extrusionDepth: 0.003,  // 增加厚度
+            font: .systemFont(ofSize: 0.15),  // 增大字体尺寸
+            containerFrame: CGRect(x: -0.2, y: -0.1, width: 0.4, height: 0.2),  // 增大容器
+            alignment: .center,
+            lineBreakMode: .byTruncatingTail
+        )
+        
+        let textEntity = ModelEntity(mesh: mesh)
+        
+        // 设置高亮材质 - 使用鲜艳颜色
+        let material = SimpleMaterial(
+            color: .yellow,  // 改为黄色，更容易看到
+            roughness: 0.1,
+            isMetallic: true
+        )
+        textEntity.model?.materials = [material]
+        
+        // 设置位置和比例 - 适当放大
+        textEntity.position = labelPos
+        textEntity.scale = [1.5, 1.5, 1.5]  // 整体放大1.5倍
+        
+        // 确保文本始终朝向观察者
+        let upVector = SIMD3<Float>(0, 1, 0)
+        let rightVector = normalize(cross(direction, upVector))
+        
+        // 仅当我们有一个有效的右向量时才设置方向
+        if length(rightVector) > 0.001 {
+            let billboardRotation = simd_quatf(from: [0, 0, 1], to: rightVector)
+            textEntity.orientation = billboardRotation
+        }
+        
+        // 添加到场景
+        measurementLines.append(textEntity)
+        rootEntity?.addChild(textEntity)
     }
 }
 
@@ -3588,7 +4508,4 @@ extension String {
         return String(self[start...end])
     }
 }
-
-
-
 

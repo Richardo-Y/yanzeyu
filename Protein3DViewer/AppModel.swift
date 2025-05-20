@@ -34,6 +34,7 @@ class AppModel: ObservableObject {
     @Published var isMeasuring: Bool = false
     @Published var measurementDistance: Float? = nil
     @Published var lowQualityMode: Bool = true // 默认低质量模式
+    @Published var selectedAtomIndex: Int? = nil // 当前选中的原子索引
     
     // 文件导入控制
     @Published var showFileImporter: Bool = false
@@ -210,6 +211,17 @@ class AppModel: ObservableObject {
     // 选择原子
     func selectAtom(at index: Int) {
         print("AppModel: 收到选择原子请求，索引: \(index)")
+        
+        // 更新选中的原子索引
+        if selectedAtomIndex == index {
+            // 如果是再次点击同一个原子，取消选择
+            selectedAtomIndex = nil
+            print("AppModel: 取消选择原子 \(index)")
+        } else {
+            // 否则选择新的原子
+            selectedAtomIndex = index
+            print("AppModel: 选择新原子，索引: \(index)")
+        }
         
         if let modelID = activeProteinModelID {
             if let modelData = proteinModels[modelID] {

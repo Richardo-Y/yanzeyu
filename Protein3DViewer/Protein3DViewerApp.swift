@@ -34,11 +34,12 @@ struct Protein3DViewerApp: App {
                 .environmentObject(appModel)
         }
         .windowStyle(.plain)
-        .defaultSize(width: 500, height: 400)
+        .defaultSize(width: 1000, height: 800)// 设置窗口默认大小。
         
 
-        // 3D蛋白质模型窗口
+        // 3D蛋白质模型窗口 用于展示 3D 蛋白质模型。
         WindowGroup(id: "proteinModel") {
+            // 若有值，显示ProteinModelView并传递对应的模型 ID 和appModel环境对象，展示具体的 3D 蛋白质模型。
             if let activeModelID = appModel.activeProteinModelID {
                 ProteinModelView(modelID: activeModelID)
                     .environmentObject(appModel)
@@ -52,7 +53,7 @@ struct Protein3DViewerApp: App {
         }
         .windowStyle(.volumetric)
         //窗口大小，改下面三个数(改这里！！！）
-        .defaultSize(width: 1500, height: 1500, depth: 2000)
+        .defaultSize(width: 2200, height: 2200, depth: 2000)
         
 
         // 支持全空间沉浸

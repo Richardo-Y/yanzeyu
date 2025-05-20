@@ -29,18 +29,19 @@ struct ContentView: View {
     @State private var showSuccessMessage = false
     @State private var lowQualityMode = true // 默认低质量模式
     
+    // 新增：UI布局参数
+    @State private var leftSidePadding: CGFloat = 20
+    @State private var rightSidePadding: CGFloat = 20
+    
     var body: some View {
-        VStack {
-            // 3D场景部分
+        GeometryReader { geometry in
             ZStack {
-                
-
+                // 3D场景部分
                 RealityView { content in
                     print("初始化RealityView")
                     proteinViewer.setupRealityView(content: content)
                 }
                 .id(modelLoaded) // 强制刷新
-                
                 .gesture(
                     SpatialTapGesture()
                         .targetedToAnyEntity()
@@ -71,6 +72,96 @@ struct ContentView: View {
                             scale = scaleFactor
                         }
                 )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                
+                // 左侧操作面板
+                if modelLoaded {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("操作菜单")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                        
+                        Button(action: {
+                            // 旋转操作
+                        }) {
+                            Image(systemName: "rotate.3d")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 24, height: 24)
+                                .foregroundColor(.white)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(10)
+                        .background(Color.blue.opacity(0.7))
+                        .clipShape(Circle())
+                        
+                        Button(action: {
+                            // 缩放操作
+                        }) {
+                            Image(systemName: "plus.magnifyingglass")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 24, height: 24)
+                                .foregroundColor(.white)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(10)
+                        .background(Color.blue.opacity(0.7))
+                        .clipShape(Circle())
+                        
+                        Spacer()
+                    }
+                    .padding()
+                    .frame(width: 100)
+                    .background(Color.black.opacity(0.4))
+                    .cornerRadius(15)
+                    .padding(.leading, leftSidePadding)
+                    .position(x: 50 + leftSidePadding/2, y: geometry.size.height / 2)
+                    .animation(.easeInOut, value: leftSidePadding)
+                    
+                    // 右侧信息面板
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("分子信息")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                        
+                        if let pdbInfo = proteinViewer.pdbInfo {
+                            Text("名称: \(pdbInfo.name)")
+                                .font(.subheadline)
+                                .foregroundColor(.white)
+                            
+                            Text("原子数: \(pdbInfo.atomCount)")
+                                .font(.subheadline)
+                                .foregroundColor(.white)
+                                
+                            if let resolution = pdbInfo.resolution {
+                                Text(String(format: "分辨率: %.2f Å", resolution))
+                                    .font(.subheadline)
+                                    .foregroundColor(.white)
+                            }
+                            
+                            if !pdbInfo.description.isEmpty {
+                                Text("描述: \(pdbInfo.description)")
+                                    .font(.caption)
+                                    .foregroundColor(.white)
+                                    .lineLimit(3)
+                            }
+                        } else {
+                            Text("暂无分子信息")
+                                .font(.subheadline)
+                                .foregroundColor(.white.opacity(0.7))
+                        }
+                        
+                        Spacer()
+                    }
+                    .padding()
+                    .frame(width: 150)
+                    .background(Color.black.opacity(0.4))
+                    .cornerRadius(15)
+                    .padding(.trailing, rightSidePadding)
+                    .position(x: geometry.size.width - 75 - rightSidePadding/2, y: geometry.size.height / 2)
+                    .animation(.easeInOut, value: rightSidePadding)
+                }
                 
                 // 加载进度与提示
                 if isLoading {
@@ -100,18 +191,23 @@ struct ContentView: View {
                             }
                         }
                 }
+                
+                // 控制面板部分
+                VStack {
+                    Spacer()
+                    controlPanel
+                        .padding()
+                        .frame(maxWidth: 700) // 限制面板宽度
+                        .background(.thinMaterial) // 毛玻璃背景
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                        .shadow(radius: 10)
+                        .padding(.bottom, 20)
+                        .disabled(isLoading)
+                }
             }
-            
-            // 控制面板部分
-            controlPanel
-                .padding()
-                .frame(maxWidth: 700) // 限制面板宽度
-                .background(.thinMaterial) // 毛玻璃背景
-            
-                .clipShape(RoundedRectangle(cornerRadius: 20))
-                .shadow(radius: 10)
-                .padding(.top)
-                .disabled(isLoading)
+        }
+        .onReceive(proteinViewer.$modelWidth) { width in
+            adjustUILayout(modelWidth: width)
         }
         .fileImporter(
             isPresented: $showFileImporter,
@@ -132,6 +228,9 @@ struct ContentView: View {
                         isLoading = false
                         showSuccessMessage = true
                         print("模型加载完成")
+                        
+                        // 加载完成后调整布局
+                        adjustUILayout(modelWidth: proteinViewer.modelWidth)
                     }
                 } catch {
                     errorMessage = error.localizedDescription
@@ -148,6 +247,24 @@ struct ContentView: View {
         } message: {
             Text(errorMessage ?? "未知错误")
         }
+    }
+    
+    // 根据模型尺寸调整UI布局
+    private func adjustUILayout(modelWidth: Float) {
+        let recommendedPadding = proteinViewer.getRecommendedUIPadding()
+        let scaleFactor: CGFloat = 50.0 // 缩放因子，将浮点值转换为合适的UI尺寸
+        
+        // 根据模型宽度动态计算边距
+        let basePadding: CGFloat = 20
+        let additionalPadding = CGFloat(recommendedPadding) * scaleFactor
+        
+        // 设置新的边距值
+        withAnimation(.easeInOut(duration: 0.5)) {
+            leftSidePadding = basePadding + additionalPadding
+            rightSidePadding = basePadding + additionalPadding
+        }
+        
+        print("调整UI布局: 模型宽度 = \(modelWidth), 建议边距 = \(recommendedPadding), UI边距 = \(leftSidePadding)")
     }
     
     // 控制面板独立成View
@@ -218,8 +335,6 @@ struct ContentView: View {
             }
         }
     }
-
-
     
     // 点击事件处理
     private func handleTap(entity: ModelEntity) {

@@ -62,7 +62,7 @@ struct ControlPanelView: View {
                                     .frame(maxWidth: .infinity, alignment: .center)
                                     .padding(.top, 10)
                             } else if appModel.activeProteinModelID != nil {
-                                Text(" 模型已加载，请在模型窗口中查看详细信息")
+                                Text("✅ 模型已加载，请在模型窗口中查看详细信息")
                                     .font(.subheadline)
                                     .foregroundColor(.green)
                                     .padding(.top, 10)
