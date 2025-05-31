@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct ControlPanelView: View {
     @EnvironmentObject private var appModel: AppModel
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
         ZStack {
@@ -59,7 +60,10 @@ struct ControlPanelView: View {
                                 Spacer()
 
                                 if appModel.activeProteinModelID != nil {
-                                    Button("显示模型窗口") {
+                                    Button("刷新模型窗口") {
+                                        // 关闭已存在的窗口
+                                        dismissWindow(id: "proteinModel")
+                                        // 打开新的窗口
                                         openWindow(id: "proteinModel")
                                     }
                                     .buttonStyle(.bordered)
