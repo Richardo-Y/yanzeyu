@@ -20,6 +20,16 @@ struct ControlPanelView: View {
                     
                     Spacer()
                     
+                    // 添加显示/隐藏 UI 按钮
+                    Button(action: {
+                        appModel.showUI.toggle()
+                    }) {
+                        Image(systemName: appModel.showUI ? "eye.fill" : "eye.slash.fill")
+                            .foregroundStyle(.primary)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, 8)
+                    
                     if appModel.isLoadingModel {
                         ProgressView()
                             .progressViewStyle(.circular)

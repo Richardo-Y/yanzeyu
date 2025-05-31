@@ -40,6 +40,7 @@ class AppModel: ObservableObject {
     @Published var showFileImporter: Bool = false
     @Published var showError: Bool = false
     
+    @Published var showUI: Bool = true  // 添加这一行，默认显示 UI
     // 打开PDB文件
     func openPDBFile(url: URL) async {
         do {
