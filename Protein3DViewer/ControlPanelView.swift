@@ -12,11 +12,11 @@ struct ControlPanelView: View {
             Color(.systemGroupedBackground)
                 .ignoresSafeArea()
             
-            VStack(spacing: 16) {
+            VStack(spacing: 24) {  // 增加整体间距
                 // 顶部标题区域
                 HStack {
                     Text("蛋白质 3D 查看器")
-                        .font(.largeTitle.bold())
+                        .font(.system(size: 40, weight: .bold))  // 增大标题字号
                         .foregroundStyle(.primary)
                     
                     Spacer()
@@ -26,35 +26,45 @@ struct ControlPanelView: View {
                         appModel.showUI.toggle()
                     }) {
                         Image(systemName: appModel.showUI ? "eye.fill" : "eye.slash.fill")
+                            .font(.system(size: 28))  // 增大图标
                             .foregroundStyle(.primary)
+                            .padding(12)  // 增加点击区域
+                            .background(
+                                Circle()
+                                    .fill(Color(.secondarySystemBackground))
+                                    .shadow(color: .black.opacity(0.1), radius: 5, x: 0, y: 2)
+                            )
                     }
                     .buttonStyle(.plain)
-                    .padding(.trailing, 8)
                     
                     if appModel.isLoadingModel {
                         ProgressView()
                             .progressViewStyle(.circular)
-                            .scaleEffect(0.8)
-                            .padding(.trailing, 8)
+                            .scaleEffect(1.2)  // 增大加载指示器
+                            .padding(.leading, 8)
                     }
                 }
-                .padding()
+                .padding(.horizontal, 24)  // 增加水平内边距
+                .padding(.vertical, 20)  // 增加垂直内边距
                 .background(
-                    RoundedRectangle(cornerRadius: 20)
+                    RoundedRectangle(cornerRadius: 24)  // 增大圆角
                         .fill(Color(.secondarySystemBackground))
-                        .shadow(color: .black.opacity(0.05), radius: 10, x: 0, y: 4)
+                        .shadow(color: .black.opacity(0.08), radius: 15, x: 0, y: 5)
                 )
                 .padding(.horizontal)
 
                 ScrollView {
-                    VStack(spacing: 20) {
+                    VStack(spacing: 24) {  // 增加间距
                         // 文件操作按钮区
-                        VStack(spacing: 16) {
+                        VStack(spacing: 12) {
                             HStack {
                                 Button("打开 PDB 文件") {
                                     appModel.showFileImporter = true
                                 }
                                 .buttonStyle(.borderedProminent)
+                                .font(.system(size: 24))  // 减小字号
+                                .padding(.vertical, 8)  // 减小垂直内边距
+                                .padding(.horizontal, 16)  // 减小水平内边距
                                 .disabled(appModel.isLoadingModel)
 
                                 Spacer()
@@ -67,22 +77,14 @@ struct ControlPanelView: View {
                                         openWindow(id: "proteinModel")
                                     }
                                     .buttonStyle(.bordered)
+                                    .font(.system(size: 24))  // 减小字号
+                                    .padding(.vertical, 8)  // 减小垂直内边距
+                                    .padding(.horizontal, 16)  // 减小水平内边距
                                 }
-                            }
-
-                            if appModel.activeProteinModelID == nil && !appModel.isLoadingModel {
-                                Text("请加载 PDB 文件以显示蛋白质模型")
-                                    .foregroundColor(.secondary)
-                                    .frame(maxWidth: .infinity, alignment: .center)
-                                    .padding(.top, 10)
-                            } else if appModel.activeProteinModelID != nil {
-                                Text("✅ 模型已加载，请在模型窗口中查看详细信息")
-                                    .font(.subheadline)
-                                    .foregroundColor(.green)
-                                    .padding(.top, 10)
                             }
                         }
                         .padding()
+                        .padding(.top, 32)  // 保持顶部间距
                         .background(
                             RoundedRectangle(cornerRadius: 20)
                                 .fill(Color(.secondarySystemBackground))
@@ -92,8 +94,36 @@ struct ControlPanelView: View {
                     .padding(.horizontal)
                 }
                 .scrollIndicators(.hidden)
+                
+                Spacer()
+                
+                // 状态提示区域
+                VStack {
+                    if appModel.activeProteinModelID == nil && !appModel.isLoadingModel {
+                        Text("请加载 PDB 文件以显示蛋白质模型")
+                            .font(.system(size: 20))  // 增大提示文字
+                            .foregroundColor(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    } else if appModel.showSuccessMessage {
+                        Text("✅ 模型已加载，请在模型窗口中查看详细信息")
+                            .font(.system(size: 20))  // 增大提示文字
+                            .foregroundColor(.green)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .opacity(appModel.showSuccessMessage ? 1 : 0)
+                            .animation(.easeOut(duration: 1.5), value: appModel.showSuccessMessage)
+                    }
+                }
+                .padding(24)  // 增加内边距
+                .frame(maxWidth: .infinity)
+                .background(
+                    RoundedRectangle(cornerRadius: 24)  // 增大圆角
+                        .fill(Color(.secondarySystemBackground))
+                        .shadow(color: .black.opacity(0.08), radius: 15, x: 0, y: 5)
+                )
+                .padding(.horizontal)
+                .padding(.bottom, 24)  // 增加底部间距
             }
-            .padding(.vertical)
+            .padding(.vertical, 16)
         }
         .glassBackgroundEffect() // 应用玻璃效果到整个 ZStack
         // 文件导入器
@@ -137,3 +167,4 @@ struct ControlPanelView: View {
     ControlPanelView()
         .environmentObject(AppModel())
 }
+

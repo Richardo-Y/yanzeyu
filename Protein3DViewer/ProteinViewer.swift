@@ -241,18 +241,54 @@ class ProteinViewer: ObservableObject {
     }
     
     private func setupScene() {
-        // 创建根实体和子实体
+        // 创建根实体
         rootEntity = Entity()
-        atomsEntity = Entity()
-        bondsEntity = Entity()
-        bondsEntity.isEnabled = true // 确保键实体默认可见
+        rootEntity?.name = "ProteinRoot"
         
+        // 设置渲染选项
         if let rootEntity = rootEntity {
-            // 添加子实体到根实体
+            // 禁用透明度
+            rootEntity.components[ModelComponent.self]?.materials = [PhysicallyBasedMaterial()]
+            if var material = rootEntity.components[ModelComponent.self]?.materials.first as? PhysicallyBasedMaterial {
+                material.blending = .opaque
+                rootEntity.components[ModelComponent.self]?.materials = [material]
+            }
+            
+            // 添加子实体
             rootEntity.addChild(atomsEntity)
             rootEntity.addChild(bondsEntity)
-            print("场景初始化：bondsEntity已添加到rootEntity，isEnabled=\(bondsEntity.isEnabled)")
+            
+            // 设置实体属性
+            atomsEntity.name = "Atoms"
+            bondsEntity.name = "Bonds"
         }
+        
+        // 设置场景照明
+        setupLighting()
+    }
+    
+    private func setupLighting() {
+        // 创建主方向光
+        let mainLight = DirectionalLight()
+        mainLight.light.intensity = 1000
+        mainLight.look(at: [0, 0, 0], from: [1, 1, 1], relativeTo: nil)
+        mainLight.light.color = .white
+        mainLight.shadow = DirectionalLightComponent.Shadow(maximumDistance: 10, depthBias: 2)
+        
+        // 创建填充光
+        let fillLight = DirectionalLight()
+        fillLight.light.intensity = 500
+        fillLight.look(at: [0, 0, 0], from: [-1, -1, -1], relativeTo: nil)
+        fillLight.light.color = .white
+        
+        // 将灯光添加到场景
+        if let rootEntity = rootEntity {
+            rootEntity.addChild(mainLight)
+            rootEntity.addChild(fillLight)
+        }
+        
+        // 保存主方向光引用
+        directionalLight = mainLight
     }
     
     // MARK: - Public Methods
@@ -4497,6 +4533,11 @@ class ProteinViewer: ObservableObject {
         // 添加到场景
         measurementLines.append(textEntity)
         rootEntity?.addChild(textEntity)
+    }
+
+    // 获取原子数量
+    func getAtomCount() -> Int {
+        return atomsData.count
     }
 }
 
