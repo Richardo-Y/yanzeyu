@@ -5,7 +5,7 @@ struct ProteinModelView: View {
     let modelID: UUID //用于标识特定的蛋白质模型。
     @EnvironmentObject private var appModel: AppModel
     //创建一个本地的视图模型ProteinViewModel，用于管理视图内的交互状态，如旋转、移动、缩放等操作状态。
-    @State private var viewModel = ProteinViewModel()
+    @StateObject private var viewModel = ProteinViewModel()
     
     var body: some View {
         ZStack {
@@ -21,14 +21,14 @@ struct ProteinModelView: View {
         }
         //通过.ornament修饰符分别在场景右侧和左侧添加装饰物。
         .ornament(
-            visibility: appModel.showUI ? .automatic : .hidden,
+            visibility: .automatic,
             attachmentAnchor: .scene(.trailing)
         ) {
             modelControlsOrnament
         }
         // 添加左侧装饰物，包含模型显示控制和测量功能
         .ornament(
-            visibility: appModel.showUI ? .automatic : .hidden,
+            visibility: .automatic,
             attachmentAnchor: .scene(.leading)
         ) {
             displayControlsOrnament
@@ -115,8 +115,6 @@ struct ProteinModelView: View {
                 print("RealityView更新：当前rootEntity位置\(rootEntity.position), 缩放\(rootEntity.scale)")
             }
         }
-        .opacity(1.0)
-        .background(.clear)
         // 直接应用手势，不再使用条件应用
         .gesture(spatialTapGesture(modelData: modelData))
         .gesture(dragGesture(modelData: modelData))
@@ -242,15 +240,14 @@ struct ProteinModelView: View {
     
     // 模型控制装饰物
     private var modelControlsOrnament: some View {
-        VStack(spacing: 20) {  // 减小间距
+        // 简洁的模型控制工具条
+        VStack(spacing: 20) {
             Spacer()
             
             Text("模型控制")
-                .font(.system(size: 24, weight: .bold))  // 减小标题字号
-                .foregroundColor(.primary)
-                .padding(.bottom, 12)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .font(.headline)
+                .foregroundColor(.secondary)
+                .padding(.bottom, 10)
             
             ModelControlButton(
                 systemName: "rotate.3d",
@@ -277,7 +274,7 @@ struct ProteinModelView: View {
             }
             
             Divider()
-                .padding(.vertical, 12)
+                .padding(.vertical, 10)
             
             ModelControlButton(
                 systemName: "house",
@@ -288,59 +285,59 @@ struct ProteinModelView: View {
             
             Spacer()
         }
-        .padding(20)  // 减小内边距
+        .padding(20)
         .glassBackgroundEffect()
-        .frame(width: 280, height: 800)  // 调整宽度
+        .frame(width: 300, height: 800)
     }
     
     // 显示控制装饰物 
     private var displayControlsOrnament: some View {
-        VStack(spacing: 20) {  // 减小间距
-            Spacer()
-            
+        VStack(spacing: 20) {
             // 显示模式选择
             displayModeSection
             
             Divider()
-                .padding(.vertical, 12)
+                .padding(.vertical, 10)
             
             // 蛋白质信息部分
             modelInfoSection
             
             Divider()
-                .padding(.vertical, 12)
+                .padding(.vertical, 10)
             
             // 测距功能
             measurementSection
             
             Divider()
-                .padding(.vertical, 12)
+                .padding(.vertical, 10)
             
             // 颜色修改部分
             colorChangeSection
             
             Spacer()
         }
-        .padding(20)  // 减小内边距
-        .frame(width: 340, height: 900)  // 调整宽度
+        .padding(20)
+        .frame(width: 300)
         .glassBackgroundEffect()
     }
     
     // 显示模式选择部分
     private var displayModeSection: some View {
-        VStack(alignment: .leading, spacing: 8) {  // 减小整体间距
+        VStack(alignment: .leading, spacing: 10) {
             Text("显示模式")
-                .font(.system(size: 24, weight: .bold))  // 保持标题大小
-                .foregroundColor(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.bottom, 4)  // 添加底部间距
+                .font(.headline)
+                .foregroundColor(.secondary)
             
-            VStack(spacing: 8) {  // 减小选项之间的间距
+            // 自定义的显示模式选择
+            VStack(spacing: 12) {
                 ForEach(ProteinViewer.DisplayMode.allCases, id: \.self) { mode in
                     displayModeRow(mode)
                 }
             }
+            
+           
+            
+            
         }
     }
     
@@ -348,18 +345,14 @@ struct ProteinModelView: View {
     private func displayModeRow(_ mode: ProteinViewer.DisplayMode) -> some View {
         HStack {
             Text(mode.displayName)
-                .font(.system(size: 20))  // 增大选项文字
                 .foregroundColor(appModel.displayMode == mode ? .blue : .primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .font(.body)
             Spacer()
             if appModel.displayMode == mode {
                 Image(systemName: "checkmark")
-                    .font(.system(size: 20))  // 增大图标
                     .foregroundColor(.blue)
             }
         }
-        .padding(.vertical, 8)  // 增加垂直内边距
         .contentShape(Rectangle())
         .onTapGesture {
             Task {
@@ -371,316 +364,233 @@ struct ProteinModelView: View {
     
     // 模型信息部分
     private var modelInfoSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Text("模型信息")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .font(.headline)
+                .foregroundColor(.secondary)
             
             if let modelData = appModel.proteinModels[modelID] {
                 VStack(alignment: .leading, spacing: 8) {
-                    Group {
-                        HStack {
-                            Text("蛋白质名称:")
-                                .font(.system(size: 18, weight: .medium))
-                                .foregroundColor(.secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            Spacer()
-                            Text(modelData.name)
-                                .font(.system(size: 18))
-                                .foregroundColor(.primary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                        
-                        HStack {
-                            Text("原子数量:")
-                                .font(.system(size: 18, weight: .medium))
-                                .foregroundColor(.secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            Spacer()
-                            Text("\(modelData.atomCount)")
-                                .font(.system(size: 18))
-                                .foregroundColor(.primary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                        
-                        HStack {
-                            Text("分子量:")
-                                .font(.system(size: 18, weight: .medium))
-                                .foregroundColor(.secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            Spacer()
-                            Text(String(format: "%.1f Da", modelData.molecularWeight))
-                                .font(.system(size: 18))
-                                .foregroundColor(.primary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                    }
+                    Text("蛋白质名称:")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    Text(modelData.name)
+                        .font(.body)
+                        .foregroundColor(.primary)
+                    
+                    Text("原子数量: \(modelData.atomCount)")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    Text("分子量: \(String(format: "%.1f", modelData.molecularWeight)) Da")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
                     
                     if modelData.sequence != "未获取序列" {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("氨基酸序列:")
-                                .font(.system(size: 18, weight: .medium))
-                                .foregroundColor(.secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            
-                            Text(modelData.sequence)
-                                .font(.system(size: 16))
-                                .foregroundColor(.secondary)
-                                .lineLimit(2)
-                                .truncationMode(.tail)
-                                .minimumScaleFactor(0.8)
-                        }
-                        .padding(.top, 4)
+                        Text("氨基酸序列:")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .padding(.top, 4)
+                        
+                        Text(modelData.sequence)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .lineLimit(3)
                     }
                 }
-                .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Color(.secondarySystemBackground))
-                )
             } else {
                 Text("未加载模型数据")
-                    .font(.system(size: 18))
+                    .font(.subheadline)
                     .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding()
             }
         }
     }
     
     // 测量部分
     private var measurementSection: some View {
-        VStack(alignment: .leading, spacing: 12) {  // 减小间距
+        VStack(alignment: .leading, spacing: 10) {
             Text("测量工具")
-                .font(.system(size: 24, weight: .bold))  // 减小标题字号
-                .foregroundColor(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .font(.headline)
+                .foregroundColor(.secondary)
             
             Button(appModel.isMeasuring ? "结束测量" : "开始测量") {
                 appModel.toggleMeasuring()
             }
             .buttonStyle(.borderedProminent)
-            .font(.system(size: 18))  // 减小按钮字号
-            .padding(.vertical, 8)  // 减小按钮高度
             .frame(maxWidth: .infinity)
             
+            // 显示测量状态和距离
             if appModel.isMeasuring {
-                Text("请点击两个原子进行测量")
-                    .font(.system(size: 16))  // 减小提示文字
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            
-            if let distance = appModel.measurementDistance {
-                HStack {
-                    Text("原子间距离:")
-                        .font(.system(size: 16))  // 减小字号
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text(String(format: "%.2f Å", distance))
-                        .font(.system(size: 18, weight: .bold))  // 减小字号
-                        .foregroundColor(.green)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                if let distance = appModel.measurementDistance {
+                    Text(String(format: "测量距离: %.2f Å", distance))
+                        .font(.headline)
+                        .foregroundColor(.blue)
+                        .padding(.top, 4)
+                } else {
+                    Text("请点击两个原子进行测量")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .padding(.top, 4)
                 }
             }
         }
+        .padding(.vertical, 8)
     }
     
     // 颜色修改部分
     private var colorChangeSection: some View {
-        VStack(alignment: .leading, spacing: 16) {  // 减小间距
+        VStack(alignment: .leading, spacing: 15) {
             Text("修改颜色")
-                .font(.system(size: 24, weight: .bold))  // 减小标题字号
-                .foregroundColor(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .font(.headline)
+                .foregroundColor(.secondary)
             
+            // 使用系统标准按钮样式确保更好的点击响应
             Button(viewModel.isChangingColor ? "退出颜色修改" : "开始修改颜色") {
                 viewModel.toggleColorChange()
                 
+                // 额外确保选中状态被清除，因为我们已经在viewModel中处理了选中颜色
                 if !viewModel.isChangingColor {
                     appModel.selectedAtomIndex = nil
                 }
             }
             .buttonStyle(.borderedProminent)
-            .font(.system(size: 18))  // 减小按钮字号
-            .padding(.vertical, 8)  // 减小按钮高度
+            .tint(viewModel.isChangingColor ? .orange : .blue)
             .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .controlSize(.large)
             
             if viewModel.isChangingColor {
                 // 状态指示器
                 HStack {
                     Circle()
                         .fill(.orange)
-                        .frame(width: 8, height: 8)  // 减小指示器大小
+                        .frame(width: 10, height: 10)
                     
                     Text("颜色修改模式已激活")
-                        .font(.system(size: 16))  // 减小字号
+                        .font(.callout)
                         .foregroundColor(.orange)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
                 }
-                .padding(.bottom, 8)
+                .padding(.bottom, 10)
                 
                 // 颜色选择区域
-                VStack(alignment: .leading, spacing: 12) {  // 减小间距
+                VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text("请选择要应用的颜色:")
-                            .font(.system(size: 16))  // 减小字号
+                            .font(.callout)
                             .foregroundColor(.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
                         
+                        // 添加当前选中的颜色显示
                         if let selectedColor = viewModel.selectedColor {
                             Circle()
                                 .fill(selectedColor)
-                                .frame(width: 12, height: 12)  // 减小颜色指示器
+                                .frame(width: 12, height: 12)
                                 .overlay(Circle().stroke(Color.white, lineWidth: 1))
                                 .shadow(color: Color(selectedColor).opacity(0.7), radius: 1)
                             
+                            // 添加选中状态的文本指示
                             Text("(已选择)")
-                                .font(.system(size: 14))  // 减小字号
+                                .font(.caption)
                                 .foregroundColor(.green)
                                 .transition(.opacity)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
                         }
                     }
                     .padding(.bottom, 2)
                     
+                    // 颜色选择状态指示
                     if viewModel.selectedColor != nil {
                         Text("点击任意原子应用此颜色")
-                            .font(.system(size: 14))  // 减小字号
+                            .font(.caption)
                             .foregroundColor(.blue)
                             .padding(.vertical, 2)
-                            .padding(.horizontal, 6)
+                            .padding(.horizontal, 5)
                             .background(Color.blue.opacity(0.1))
-                            .cornerRadius(6)
+                            .cornerRadius(4)
                             .transition(.move(edge: .top).combined(with: .opacity))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
                     }
                     
-                    // 颜色选择网格
+                    // 使用一个网格布局包裹所有颜色按钮，无需滚动
                     LazyVGrid(columns: [
-                        GridItem(.adaptive(minimum: 36, maximum: 40), spacing: 3),  // 减小颜色按钮
-                        GridItem(.adaptive(minimum: 36, maximum: 40), spacing: 3),
-                        GridItem(.adaptive(minimum: 36, maximum: 40), spacing: 3),
-                        GridItem(.adaptive(minimum: 36, maximum: 40), spacing: 3),
-                        GridItem(.adaptive(minimum: 36, maximum: 40), spacing: 3)
-                    ], spacing: 3) {
+                        GridItem(.adaptive(minimum: 40, maximum: 45), spacing: 3),
+                        GridItem(.adaptive(minimum: 40, maximum: 45), spacing: 3),
+                        GridItem(.adaptive(minimum: 40, maximum: 45), spacing: 3),
+                        GridItem(.adaptive(minimum: 40, maximum: 45), spacing: 3),
+                        GridItem(.adaptive(minimum: 40, maximum: 45), spacing: 3)
+                    ], spacing: 1) {
                         // 标准颜色
                         ColorButton(color: .red, isSelected: viewModel.selectedColor == .red, onSelect: { setSelectedColor(.red) })
-                            .id("red_\(viewModel.selectedColor == .red)")
                         ColorButton(color: .orange, isSelected: viewModel.selectedColor == .orange, onSelect: { setSelectedColor(.orange) })
-                            .id("orange_\(viewModel.selectedColor == .orange)")
                         ColorButton(color: .yellow, isSelected: viewModel.selectedColor == .yellow, onSelect: { setSelectedColor(.yellow) })
-                            .id("yellow_\(viewModel.selectedColor == .yellow)")
                         ColorButton(color: .green, isSelected: viewModel.selectedColor == .green, onSelect: { setSelectedColor(.green) })
-                            .id("green_\(viewModel.selectedColor == .green)")
                         ColorButton(color: .blue, isSelected: viewModel.selectedColor == .blue, onSelect: { setSelectedColor(.blue) })
-                            .id("blue_\(viewModel.selectedColor == .blue)")
                         
                         // 更多颜色
                         ColorButton(color: .purple, isSelected: viewModel.selectedColor == .purple, onSelect: { setSelectedColor(.purple) })
-                            .id("purple_\(viewModel.selectedColor == .purple)")
                         ColorButton(color: .pink, isSelected: viewModel.selectedColor == .pink, onSelect: { setSelectedColor(.pink) })
-                            .id("pink_\(viewModel.selectedColor == .pink)")
                         ColorButton(color: .teal, isSelected: viewModel.selectedColor == .teal, onSelect: { setSelectedColor(.teal) })
-                            .id("teal_\(viewModel.selectedColor == .teal)")
                         ColorButton(color: .brown, isSelected: viewModel.selectedColor == .brown, onSelect: { setSelectedColor(.brown) })
-                            .id("brown_\(viewModel.selectedColor == .brown)")
                         ColorButton(color: .cyan, isSelected: viewModel.selectedColor == .cyan, onSelect: { setSelectedColor(.cyan) })
-                            .id("cyan_\(viewModel.selectedColor == .cyan)")
                         
                         // 额外颜色
                         ColorButton(color: .indigo, isSelected: viewModel.selectedColor == .indigo, onSelect: { setSelectedColor(.indigo) })
-                            .id("indigo_\(viewModel.selectedColor == .indigo)")
                         ColorButton(color: .mint, isSelected: viewModel.selectedColor == .mint, onSelect: { setSelectedColor(.mint) })
-                            .id("mint_\(viewModel.selectedColor == .mint)")
                         ColorButton(color: .gray, isSelected: viewModel.selectedColor == .gray, onSelect: { setSelectedColor(.gray) })
-                            .id("gray_\(viewModel.selectedColor == .gray)")
                         ColorButton(color: .black, isSelected: viewModel.selectedColor == .black, onSelect: { setSelectedColor(.black) })
-                            .id("black_\(viewModel.selectedColor == .black)")
                         ColorButton(color: .white, isSelected: viewModel.selectedColor == .white, onSelect: { setSelectedColor(.white) })
-                            .id("white_\(viewModel.selectedColor == .white)")
                     }
-                    .padding(3)
+                    .padding(2)
                     .background(Color.black.opacity(0.03))
                     .cornerRadius(12)
                 }
-                .padding(.vertical, 8)
+                .padding(.vertical, 10)
                 
                 // 当前选中的颜色和操作说明
                 if let selectedColor = viewModel.selectedColor {
                     HStack {
                         Text("已选颜色:")
-                            .font(.system(size: 16))  // 减小字号
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .font(.caption)
                         
                         Circle()
                             .fill(selectedColor)
-                            .frame(width: 12, height: 12)  // 减小颜色指示器
+                            .frame(width: 12, height: 12)
                             .overlay(Circle().stroke(Color.white, lineWidth: 1))
                             .shadow(color: Color(selectedColor).opacity(0.6), radius: 1)
                     }
-                    .padding(.top, 4)
+                    .padding(.top, 5)
                     
                     Text("请点击原子应用颜色")
-                        .font(.system(size: 16))  // 减小字号
-                        .foregroundColor(.secondary)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
                         .padding(.vertical, 2)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
                 } else {
                     Text("请先选择上方的颜色")
-                        .font(.system(size: 16))  // 减小字号
+                        .font(.caption)
                         .foregroundColor(.secondary)
                         .padding(.vertical, 2)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
                 }
                 
                 // 选中原子信息显示
                 if let selectedIndex = appModel.selectedAtomIndex {
                     Text("已选中原子 \(selectedIndex)")
-                        .font(.system(size: 16))  // 减小字号
+                        .font(.caption)
                         .foregroundColor(.primary)
                         .padding(.vertical, 2)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
                 }
                 
-                // 快捷操作按钮
+                // 快捷操作按钮 - 增大按钮尺寸
                 Button("应用到所有原子") {
                     applyColorToAll()
                 }
                 .buttonStyle(.borderedProminent)
-                .font(.system(size: 18))  // 减小按钮字号
-                .padding(.vertical, 8)  // 减小按钮高度
+                .controlSize(.regular)
                 .disabled(viewModel.selectedColor == nil)
                 .padding(.top, 8)
                 .frame(maxWidth: .infinity)
             } else {
                 Text("点击上方按钮开始修改原子颜色")
-                    .font(.system(size: 16))  // 减小字号
+                    .font(.callout)
                     .foregroundColor(.secondary)
-                    .padding(.vertical, 4)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                .padding(.vertical, 6)
             }
         }
     }
@@ -692,15 +602,24 @@ struct ProteinModelView: View {
         SpatialTapGesture()
             .targetedToAnyEntity()
             .onEnded { value in
-                if let entity = value.entity as? ModelEntity {
-                    Task {
-                        print("用户点击了3D空间中的实体")
-                        if let index = getAtomIndex(entity: entity, proteinViewer: modelData.proteinViewer) {
-                            print("识别到点击的原子索引: \(index)")
-                            handleAtomTap(at: index)
-                        } else {
-                            print("未能识别点击的原子")
-                        }
+                // 获取点击的实体
+                guard let tappedEntity = value.entity as? ModelEntity else { return }
+                
+                // 获取原子索引
+                if let atomIndex = modelData.proteinViewer.getEntityAtomIndex(tappedEntity) {
+                    print("点击了原子: \(atomIndex)")
+                    
+                    // 如果在测量模式下
+                    if appModel.isMeasuring {
+                        print("测量模式：添加测量点")
+                        appModel.addMeasurementPoint(at: atomIndex)
+                        return
+                    }
+                    
+                    // 如果在颜色修改模式下
+                    if viewModel.isChangingColor {
+                        handleAtomTap(at: atomIndex)
+                        return
                     }
                 }
             }
@@ -853,34 +772,23 @@ struct ProteinModelView: View {
     
     // 处理原子点击
     private func handleAtomTap(at index: Int) {
-        print("处理原子点击，索引: \(index)")
+        print("处理原子点击事件: \(index)")
         
-        if appModel.isMeasuring {
-            print("测量模式：添加测量点")
-            appModel.addMeasurementPoint(at: index)
-            print("已添加测量点，索引: \(index)，当前测量点数: \(appModel.measurementDistance != nil ? "2" : "1")")
-        } else if viewModel.isChangingColor {
-            print("颜色修改模式：选择原子")
-            
-            // 先清除之前选中的原子，确保界面状态正确更新
-            appModel.selectedAtomIndex = nil
-            
-            // 选择原子
-            appModel.selectAtom(at: index)
-            
-            // 只有当已经选择了颜色时，才应用颜色
+        // 如果在颜色修改模式下
+        if viewModel.isChangingColor {
+            // 检查是否已经选择了颜色
             if let selectedColor = viewModel.selectedColor {
+                // 如果已经选择了颜色，直接应用到点击的原子
                 print("已选择颜色，应用到原子: \(index)")
                 applyColorToAtom(at: index, color: selectedColor)
                 viewModel.lastAction = "已将颜色应用到原子 \(index)"
             } else {
                 // 如果还没有选择颜色，提示用户选择颜色
-                viewModel.lastAction = "已选中原子 \(index)，请先选择要应用的颜色"
+                viewModel.lastAction = "请先从颜色面板中选择一个颜色"
             }
         } else {
-            // 普通模式：仅显示原子信息，不选择原子，也不改变颜色
+            // 普通模式：仅显示原子信息
             print("普通模式：显示原子信息")
-            // 不再调用selectAtom，仅显示信息
             viewModel.lastAction = "原子 \(index) 信息：点击颜色修改按钮可修改颜色"
         }
     }
@@ -921,30 +829,15 @@ struct ProteinModelView: View {
         generator.impactOccurred()
         #endif
         
-        // 使用更生动的动画切换颜色
-        withAnimation(.spring(response: 0.2, dampingFraction: 0.7)) {
-            // 先判断是否为同一颜色，如果是则取消选择
-            if viewModel.selectedColor == color {
-                viewModel.selectedColor = nil
-                print("🎨 取消选择颜色")
-            } else {
-                viewModel.selectedColor = color
-                print("🎨 选择新颜色: \(color)")
-            }
-        }
+        // 直接设置新颜色
+        viewModel.selectedColor = color
+        print("🎨 选择新颜色: \(color)")
         
-        // 强制刷新UI，确保选中状态立即更新
+        // 更新提示信息
+        viewModel.lastAction = "已选择颜色，请点击要改变颜色的原子"
+        
+        // 强制刷新UI
         viewModel.objectWillChange.send()
-        
-        // 如果之前已经选中了原子，提示用户点击原子应用颜色
-        if appModel.selectedAtomIndex != nil {
-            viewModel.lastAction = "已选择颜色，点击原子应用此颜色"
-        } else {
-            viewModel.lastAction = "已选择颜色，点击需要改变颜色的原子"
-        }
-        
-        // 不再自动应用颜色到之前选中的原子
-        // 要求用户必须明确点击原子来应用颜色
     }
     
     // 将颜色应用到指定的原子
@@ -1028,49 +921,71 @@ struct ModelControlButton: View {
         .buttonStyle(.plain)
     }
     
+    // 按钮点击动作
     private func buttonAction() {
-        print("点击按钮: \(label)")
-        action()
+            print("点击按钮: \(label)")
+            action()
     }
     
+    // 按钮内容视图
     private var buttonContent: some View {
-        VStack(spacing: 6) {  // 减小图标和文字之间的间距
-            Image(systemName: systemName)
-                .font(.system(size: 36, weight: .semibold))  // 增大图标
+        VStack(spacing: 8) {
+            // 图标
+                Image(systemName: systemName)
+                .font(.system(size: 22, weight: .semibold))
                 .foregroundColor(isActiveValue ? .white : .primary)
                 
-            Text(label)
-                .font(.system(size: 20, weight: .medium))  // 增大文字
+            // 标签文本
+                Text(label)
+                .font(.system(size: 13, weight: .medium))
                 .foregroundColor(isActiveValue ? .white : .primary)
         }
-        .frame(width: 110, height: 110)  // 增大按钮尺寸
+        .frame(width: 80, height: 80)
         .background(backgroundView)
         .overlay(overlayBorder)
         .scaleEffect(isActiveValue ? 1.05 : 1.0)
         .animation(.spring(response: 0.3), value: isActiveValue)
     }
     
+    // 判断按钮是否激活
     private var isActiveValue: Bool {
         isActive?.wrappedValue == true
     }
     
+    // 背景视图
     private var backgroundView: some View {
-        RoundedRectangle(cornerRadius: 20)
+        RoundedRectangle(cornerRadius: 16)
             .fill(isActiveValue ? 
                   Color.blue.opacity(0.9) : 
                   Color(UIColor.systemBackground).opacity(0.6))
             .shadow(color: isActiveValue ? 
                     .blue.opacity(0.4) : 
                     .black.opacity(0.05), 
-                    radius: 10, x: 0, y: 4)
+                    radius: 8, x: 0, y: 3)
     }
     
+    // 边框叠加视图
     private var overlayBorder: some View {
-        RoundedRectangle(cornerRadius: 20)
+        RoundedRectangle(cornerRadius: 16)
             .strokeBorder(isActiveValue ? 
                           Color.white.opacity(0.3) : 
                           Color.gray.opacity(0.2), 
-                          lineWidth: 1.5)
+                          lineWidth: 1)
+    }
+    
+    init(systemName: String, label: String, action: @escaping () -> Void) {
+        self.systemName = systemName
+        self.label = label
+        self.action = action
+        print("初始化按钮: \(label)")
+    }
+    
+    init(systemName: String, label: String, isActive: Binding<Bool>, action: @escaping () -> Void) {
+        self.systemName = systemName
+        self.label = label
+        self.isActive = isActive
+        self.action = action
+        print("初始化带状态的按钮: \(label), 初始状态: \(isActive.wrappedValue)")
     }
 }
 
@@ -1142,31 +1057,27 @@ class ProteinViewModel: ObservableObject {
         generator.impactOccurred()
         #endif
         
-        // 使用更生动的动画效果
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+        // 切换颜色修改模式
         isChangingColor.toggle()
-        }
-        
-        // 强制UI立即更新
-        objectWillChange.send()
         
         if isChangingColor {
-            print("🎨 已进入颜色修改模式，等待用户选择颜色")
-            lastAction = "颜色修改模式已激活，请选择一个颜色，然后点击原子应用此颜色"
+            // 进入颜色修改模式
+            lastAction = "请从颜色面板中选择一个颜色"
             // 关闭其他模式
             isRotating = false
             isMoving = false
             isScaling = false
+            // 重置选中的颜色
+            selectedColor = nil
         } else {
-            print("🎨 已退出颜色修改模式")
-            lastAction = "颜色修改模式已关闭"
-            // 退出颜色修改模式时清除选择的颜色
-            DispatchQueue.main.async {
-                self.selectedColor = nil
-                self.objectWillChange.send()
-                print("💧 清除已选颜色")
-            }
+            // 退出颜色修改模式
+            lastAction = "已退出颜色修改模式"
+            // 清除选中的颜色
+            selectedColor = nil
         }
+        
+        // 通知UI更新
+        objectWillChange.send()
     }
     
     // 重置所有操作状态
@@ -1186,6 +1097,7 @@ struct ColorButton: View {
     let isSelected: Bool
     let onSelect: () -> Void
     
+    // 添加指示是否按下的状态
     @State private var isPressed: Bool = false
     @State private var showConfirmation: Bool = false
     
@@ -1194,89 +1106,109 @@ struct ColorButton: View {
             buttonContent
         }
         .buttonStyle(.plain)
+        // 使用极大的点击区域确保能被点击
         .contentShape(Circle().scale(1.8))
         .padding(1)
+        // 添加按下状态追踪
         .onLongPressGesture(minimumDuration: .infinity, pressing: handlePressing, perform: {})
+        // 选中状态的动画
         .scaleEffect(isSelected ? 1.1 : 1.0)
         .animation(.spring(response: 0.15), value: isSelected)
     }
     
+    // 按钮点击动作
     private func buttonAction() {
+        // 增加按钮点击时的日志，帮助调试
         print("颜色按钮被点击: \(color)")
         
+        // 播放触觉反馈
         #if os(iOS)
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
         #endif
         
+        // 显示选择确认动画
         withAnimation(.spring(response: 0.2)) {
             showConfirmation = true
         }
         
+        // 短暂延迟后隐藏确认动画
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             withAnimation {
                 showConfirmation = false
             }
         }
         
+        // 调用选择回调
         onSelect()
     }
     
+    // 处理按下状态变化
     private func handlePressing(_ pressing: Bool) {
         withAnimation(.easeInOut(duration: 0.1)) {
             self.isPressed = pressing
         }
     }
     
+    // 按钮内容视图
     private var buttonContent: some View {
         ZStack {
+            // 使用更大的圆形背景增加点击区域
             Circle()
                 .fill(Color.clear)
-                .frame(width: 54, height: 54)  // 增大点击区域
+                .frame(width: 50, height: 50)
             
+            // 实际颜色圆形
             colorCircle
             
+            // 边框和选中状态
             selectionIndicator
             
+            // 选择确认动画
             confirmationAnimation
         }
     }
     
+    // 颜色圆形
     private var colorCircle: some View {
-        Circle()
-            .fill(color)
-            .frame(width: 42, height: 42)  // 增大颜色圆形
+            Circle()
+                .fill(color)
+                .frame(width: 36, height: 36)
             .shadow(color: color.opacity(isPressed ? 0.8 : 0.6), 
                     radius: isPressed ? 3 : 2, 
                     x: 0, 
                     y: isPressed ? 1 : 2)
+            // 按下时缩小效果
             .scaleEffect(isPressed ? 0.95 : 1.0)
     }
     
+    // 边框和选中状态指示器
     @ViewBuilder
     private var selectionIndicator: some View {
         if isSelected {
-            Circle()
-                .stroke(Color.white, lineWidth: 2)
-                .frame(width: 42, height: 42)  // 增大选中指示器
+            // 选中状态显示边框和对勾
+                    Circle()
+                        .stroke(Color.white, lineWidth: 2)
+                .frame(width: 36, height: 36)
             
             Image(systemName: "checkmark")
-                .font(.system(size: 16, weight: .bold))  // 增大勾选图标
+                .font(.system(size: 14, weight: .bold))
                 .foregroundColor(.white)
                 .transition(.scale.combined(with: .opacity))
         } else {
             Circle()
                 .stroke(Color.white, lineWidth: 1)
-                .frame(width: 42, height: 42)  // 增大边框
+                .frame(width: 36, height: 36)
         }
     }
     
+    // 选择确认动画
     @ViewBuilder
     private var confirmationAnimation: some View {
         if showConfirmation && !isSelected {
             Circle()
                 .stroke(Color.white, lineWidth: 2)
-                .frame(width: 46, height: 46)  // 增大确认动画
+                .frame(width: 40, height: 40)
                 .scaleEffect(showConfirmation ? 1.2 : 1.0)
                 .opacity(showConfirmation ? 0 : 1)
         }
@@ -1291,13 +1223,16 @@ struct ColorButton: View {
 }
 
 #Preview {
-    // 创建一个临时的UUID和AppModel用于预览
+    previewProteinModelView()
+}
+
+@MainActor
+private func previewProteinModelView() -> some View {
     let previewModelID = UUID()
     let appModel = AppModel()
     let previewViewer = ProteinViewer()
-    let modelData = ProteinModelData(id: previewModelID, proteinViewer: previewViewer)
+    let modelData = ProteinModelData(proteinViewer: previewViewer)
     appModel.proteinModels[previewModelID] = modelData
-    
     return ProteinModelView(modelID: previewModelID)
         .environmentObject(appModel)
 }

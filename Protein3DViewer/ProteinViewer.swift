@@ -241,54 +241,18 @@ class ProteinViewer: ObservableObject {
     }
     
     private func setupScene() {
-        // 创建根实体
+        // 创建根实体和子实体
         rootEntity = Entity()
-        rootEntity?.name = "ProteinRoot"
+        atomsEntity = Entity()
+        bondsEntity = Entity()
+        bondsEntity.isEnabled = true // 确保键实体默认可见
         
-        // 设置渲染选项
         if let rootEntity = rootEntity {
-            // 禁用透明度
-            rootEntity.components[ModelComponent.self]?.materials = [PhysicallyBasedMaterial()]
-            if var material = rootEntity.components[ModelComponent.self]?.materials.first as? PhysicallyBasedMaterial {
-                material.blending = .opaque
-                rootEntity.components[ModelComponent.self]?.materials = [material]
-            }
-            
-            // 添加子实体
+            // 添加子实体到根实体
             rootEntity.addChild(atomsEntity)
             rootEntity.addChild(bondsEntity)
-            
-            // 设置实体属性
-            atomsEntity.name = "Atoms"
-            bondsEntity.name = "Bonds"
+            print("场景初始化：bondsEntity已添加到rootEntity，isEnabled=\(bondsEntity.isEnabled)")
         }
-        
-        // 设置场景照明
-        setupLighting()
-    }
-    
-    private func setupLighting() {
-        // 创建主方向光
-        let mainLight = DirectionalLight()
-        mainLight.light.intensity = 1000
-        mainLight.look(at: [0, 0, 0], from: [1, 1, 1], relativeTo: nil)
-        mainLight.light.color = .white
-        mainLight.shadow = DirectionalLightComponent.Shadow(maximumDistance: 10, depthBias: 2)
-        
-        // 创建填充光
-        let fillLight = DirectionalLight()
-        fillLight.light.intensity = 500
-        fillLight.look(at: [0, 0, 0], from: [-1, -1, -1], relativeTo: nil)
-        fillLight.light.color = .white
-        
-        // 将灯光添加到场景
-        if let rootEntity = rootEntity {
-            rootEntity.addChild(mainLight)
-            rootEntity.addChild(fillLight)
-        }
-        
-        // 保存主方向光引用
-        directionalLight = mainLight
     }
     
     // MARK: - Public Methods
@@ -1837,10 +1801,10 @@ class ProteinViewer: ObservableObject {
         let direction = normalize(end - start)
         let distance = length(end - start)
         
-        // 使用更粗的线条 - 增加线条半径
+        // 使用更粗的线条
         let lineRadius = Constants.measurementLineRadius * 2.0
         
-        // 创建主线条 - 使用鲜明的红色
+        // 创建主线条 - 使用鲜明的颜色
         let line = ModelEntity(mesh: .generateCylinder(height: distance, radius: lineRadius))
         line.position = midpoint
         
@@ -1853,27 +1817,32 @@ class ProteinViewer: ObservableObject {
             line.orientation = simd_quatf(angle: rotationAngle, axis: normalize(rotationAxis))
         }
         
-        // 设置红色材质，更加鲜明
-        var material = SimpleMaterial()
-        material.color = .init(tint: .red)
-        material.roughness = .init(floatLiteral: 0.1)
-        material.metallic = .init(floatLiteral: 0.5)
+        // 设置发光材质
+        let material = SimpleMaterial(
+            color: .systemBlue,
+            roughness: 0.1,
+            isMetallic: true
+        )
         line.model?.materials = [material]
         
-        // 在两端添加小球体，增强视觉效果
-        let endpointRadius = lineRadius * 1.5
+        // 在两端添加球体标记
+        let endpointRadius = lineRadius * 2.0
         
-        // 起点球体
         let startSphere = ModelEntity(mesh: .generateSphere(radius: endpointRadius))
         startSphere.position = start
         startSphere.model?.materials = [material]
         
-        // 终点球体
         let endSphere = ModelEntity(mesh: .generateSphere(radius: endpointRadius))
         endSphere.position = end
         endSphere.model?.materials = [material]
         
-        // 添加所有视觉元素
+        // 清除现有测量线
+        for existingLine in measurementLines {
+            existingLine.removeFromParent()
+        }
+        measurementLines.removeAll()
+        
+        // 添加新的测量线元素
         measurementLines.append(line)
         measurementLines.append(startSphere)
         measurementLines.append(endSphere)
@@ -1882,16 +1851,7 @@ class ProteinViewer: ObservableObject {
         rootEntity?.addChild(startSphere)
         rootEntity?.addChild(endSphere)
         
-        // 创建中点标记 - 可选
-        if distance > 0.5 {
-            let midSphere = ModelEntity(mesh: .generateSphere(radius: endpointRadius * 0.7))
-            midSphere.position = midpoint
-            midSphere.model?.materials = [material]
-            measurementLines.append(midSphere)
-            rootEntity?.addChild(midSphere)
-        }
-        
-        print("创建测量线，连接原子 \(measurementPoints[0]) 和 \(measurementPoints[1])，距离: \(distance)")
+        print("创建测量线完成，连接原子 \(measurementPoints[0]) 和 \(measurementPoints[1])，距离: \(distance)Å")
     }
     
     // 原子选择相关函数
@@ -3791,17 +3751,56 @@ class ProteinViewer: ObservableObject {
         }
         
         // 确保模型Z轴位置在合理范围内（不要太远或太近）
-        let minZ: Float = -5.0
-        let maxZ: Float = -0.1
+        let minZ: Float = -2.0
+        let maxZ: Float = -0.5
         
         if rootEntity.position.z < minZ || rootEntity.position.z > maxZ {
             rootEntity.position.z = max(minZ, min(maxZ, rootEntity.position.z))
         }
         
-        // 限制XY位置，防止模型完全离开视野
-        let boundaryLimit: Float = 3.0 * currentScale
-        rootEntity.position.x = max(-boundaryLimit, min(boundaryLimit, rootEntity.position.x))
-        rootEntity.position.y = max(-boundaryLimit, min(boundaryLimit, rootEntity.position.y))
+        // 计算模型的实际边界
+        var minBounds = SIMD3<Float>(repeating: Float.greatestFiniteMagnitude)
+        var maxBounds = SIMD3<Float>(repeating: -Float.greatestFiniteMagnitude)
+        
+        for atom in atomsData {
+            let position = atom.position
+            let element = atom.element
+            let radius = (Constants.atomRadii[element] ?? 0.04) * 1.2
+            
+            let atomMin = position - SIMD3<Float>(radius, radius, radius)
+            let atomMax = position + SIMD3<Float>(radius, radius, radius)
+            
+            minBounds = min(minBounds, atomMin)
+            maxBounds = max(maxBounds, atomMax)
+        }
+        
+        // 计算模型中心点
+        let center = (minBounds + maxBounds) * 0.5
+        
+        // 计算模型尺寸
+        let size = maxBounds - minBounds
+        let maxDimension = max(max(size.x, size.y), size.z)
+        
+        // 根据模型大小动态调整边界限制
+        let boundaryFactor: Float = 1.2 // 边界因子，确保模型不会太靠近边缘
+        let boundaryLimit = maxDimension * boundaryFactor * currentScale
+        
+        // 限制XY位置，确保模型始终在视野内
+        let minX = -boundaryLimit
+        let maxX = boundaryLimit
+        let minY = -boundaryLimit
+        let maxY = boundaryLimit
+        
+        // 应用位置约束
+        rootEntity.position.x = max(minX, min(maxX, rootEntity.position.x))
+        rootEntity.position.y = max(minY, min(maxY, rootEntity.position.y))
+        
+        // 如果模型完全超出边界，将其拉回中心
+        if abs(rootEntity.position.x) > boundaryLimit * 1.5 || 
+           abs(rootEntity.position.y) > boundaryLimit * 1.5 {
+            rootEntity.position.x = 0
+            rootEntity.position.y = 0
+        }
     }
     
     @MainActor
@@ -4533,11 +4532,6 @@ class ProteinViewer: ObservableObject {
         // 添加到场景
         measurementLines.append(textEntity)
         rootEntity?.addChild(textEntity)
-    }
-
-    // 获取原子数量
-    func getAtomCount() -> Int {
-        return atomsData.count
     }
 }
 

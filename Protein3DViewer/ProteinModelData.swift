@@ -7,10 +7,11 @@
 
 import SwiftUI
 import RealityKit
+import Foundation
 
 // 模型数据结构
-class ProteinModelData: ObservableObject {
-    let id: UUID
+class ProteinModelData: ObservableObject, Identifiable {
+    let id: UUID = UUID()
     let proteinViewer: ProteinViewer
     
     // 蛋白质分子信息
@@ -19,8 +20,7 @@ class ProteinModelData: ObservableObject {
     @Published var molecularWeight: Double = 0.0
     @Published var sequence: String = "未获取序列"
     
-    init(id: UUID, proteinViewer: ProteinViewer) {
-        self.id = id
+    init(proteinViewer: ProteinViewer) {
         self.proteinViewer = proteinViewer
     }
     

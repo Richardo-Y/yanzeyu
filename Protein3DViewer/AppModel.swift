@@ -20,14 +20,17 @@ class AppModel: ObservableObject {
     }
     @Published var immersiveSpaceState = ImmersiveSpaceState.closed
     
+    // UI 控制
+    @Published var showUI: Bool = true
+    @Published var showSuccessMessage: Bool = false
+    
     // 多窗口管理
-    @Published var activeProteinModelID: UUID?
+    @Published var activeProteinModelID: UUID? = nil
     @Published var proteinModels: [UUID: ProteinModelData] = [:]
     @Published var isLoadingModel: Bool = false
     @Published var loadingProgress: Float = 0.0
     @Published var errorMessage: String? = nil
     @Published var shouldOpenModelWindow: Bool = false
-    @Published var showSuccessMessage = false
     
     // 显示设置
     @Published var displayMode: ProteinViewer.DisplayMode = .ballAndStick
@@ -41,48 +44,66 @@ class AppModel: ObservableObject {
     @Published var showFileImporter: Bool = false
     @Published var showError: Bool = false
     
-    @Published var showUI: Bool = true  // 添加这一行，默认显示 UI
     // 打开PDB文件
     func openPDBFile(url: URL) async {
-        isLoadingModel = true
-        defer { isLoadingModel = false }
-        
         do {
+            // 设置加载状态
+            isLoadingModel = true
+            loadingProgress = 0.0
+            showSuccessMessage = false  // 重置成功消息
+            
+            // 创建新的ProteinViewer和模型ID
+            let newModelID = UUID()
             let proteinViewer = ProteinViewer()
-            try await proteinViewer.loadPDBFile(from: url)
+            let modelData = ProteinModelData(proteinViewer: proteinViewer)
+            proteinModels[newModelID] = modelData
             
-            let modelID = UUID()
-            let modelData = ProteinModelData(id: modelID, proteinViewer: proteinViewer)
+            // 异步加载模型
+            try await proteinViewer.loadPDBFile(from: url, lowQualityMode: lowQualityMode)
             
-            // 更新模型信息
+            // 更新蛋白质信息
+            // 从PDB文件内容提取蛋白质名称，而非仅使用文件名
             let proteinName = extractProteinName(from: url)
-            let atomCount = proteinViewer.getAtomCount()
-            let molecularWeight = calculateMolecularWeight(atomCount: atomCount)
+            
+            // 从ProteinViewer获取原子数量
+            let atomCount = proteinViewer.getAtomsData().count
+            
+            // 计算估计分子量 (根据原子数量粗略估计)
+            let estimatedMolecularWeight = calculateMolecularWeight(atomCount: atomCount)
+            
+            // 获取氨基酸序列 (如果可用)
             let sequence = extractSequence(from: proteinViewer)
             
+            // 更新模型数据
             modelData.updateProteinInfo(
                 name: proteinName,
                 atomCount: atomCount,
-                molecularWeight: molecularWeight,
+                molecularWeight: estimatedMolecularWeight,
                 sequence: sequence
             )
             
-            proteinModels[modelID] = modelData
-            activeProteinModelID = modelID
+            // 模型加载成功后，激活并打开窗口
+            activeProteinModelID = newModelID
             
-            // 显示成功消息
-            showSuccessMessage = true
-            
-            // 打开模型窗口
+            // 设置标志，表示应该自动打开模型窗口
             shouldOpenModelWindow = true
             
-            // 1秒后隐藏消息
-            try? await Task.sleep(for: .seconds(1))
-            showSuccessMessage = false
+            // 更新状态
+            isLoadingModel = false
+            loadingProgress = 1.0
+            showSuccessMessage = true  // 显示成功消息
+            
+            // 设置定时器在3秒后隐藏成功消息
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                showSuccessMessage = false
+            }
             
         } catch {
             errorMessage = error.localizedDescription
             showError = true
+            isLoadingModel = false
+            print("加载文件错误: \(error.localizedDescription)")
         }
     }
     
@@ -244,6 +265,19 @@ class AppModel: ObservableObject {
             }
         } else {
             print("AppModel: 没有活动模型，无法刷新选中原子")
+        }
+    }
+    
+    // 添加新分子
+    func addProteinModel(_ model: ProteinModelData) {
+        proteinModels[model.id] = model
+        activeProteinModelID = model.id
+    }
+    
+    // 切换当前激活分子
+    func setActiveProteinModel(_ id: UUID) {
+        if proteinModels[id] != nil {
+            activeProteinModelID = id
         }
     }
 }
