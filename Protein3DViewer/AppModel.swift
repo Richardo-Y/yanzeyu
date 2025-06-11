@@ -47,6 +47,19 @@ class AppModel: ObservableObject {
     // 打开PDB文件
     func openPDBFile(url: URL) async {
         do {
+            // 检查是否在模拟器环境中
+            #if targetEnvironment(simulator)
+            // 模拟器环境不需要安全作用域访问权限
+            #else
+            // 真机环境需要申请安全作用域访问权限
+            let granted = url.startAccessingSecurityScopedResource()
+            defer {
+                if granted {
+                    url.stopAccessingSecurityScopedResource()
+                }
+            }
+            #endif
+            
             // 设置加载状态
             isLoadingModel = true
             loadingProgress = 0.0

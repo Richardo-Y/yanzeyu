@@ -343,6 +343,19 @@ class ProteinViewer: ObservableObject {
                 }
             }
             
+            // 检查是否在模拟器环境中
+            #if targetEnvironment(simulator)
+            // 模拟器环境不需要安全作用域访问权限
+            #else
+            // 真机环境需要申请安全作用域访问权限
+            guard url.startAccessingSecurityScopedResource() else {
+                throw NSError(domain: "ProteinViewer", code: -1, userInfo: [NSLocalizedDescriptionKey: "无法访问文件：权限被拒绝"])
+            }
+            defer {
+                url.stopAccessingSecurityScopedResource()
+            }
+            #endif
+            
             // 解析PDB文件
             let pdbData = try String(contentsOf: url, encoding: .utf8)
             

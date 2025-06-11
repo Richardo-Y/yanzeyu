@@ -723,7 +723,6 @@ struct ProteinModelView: View {
                 
                 // 计算更灵敏的缩放因子
                 let scaleFactor = Float(value.magnitude * 1.5)
-                let currentScale = rootEntity.scale
                 
                 // 直接设置缩放值
                 rootEntity.scale = SIMD3<Float>(
