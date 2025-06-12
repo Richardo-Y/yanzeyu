@@ -292,7 +292,7 @@ class ProteinViewer: ObservableObject {
         
         // 对每个原子材质重新应用默认设置，确保一切恢复正常
         for (index, atomData) in atomsData.enumerated() {
-            if let atomEntity = atomEntityMap[index] as? ModelEntity {
+            if let atomEntity = atomEntityMap[index] {
                 // 获取原子元素
                 let element = atomData.element.uppercased()
                 
@@ -602,7 +602,6 @@ class ProteinViewer: ObservableObject {
                 radius = Constants.atomRadii[element] ?? 0.25  // 使用常量中定义的半径
                 
                 // 使用较高的细分度来提高球体质量
-                let subdivision = lowQualityMode ? 8 : 12  // 增加细分度
                 meshResources[element] = .generateSphere(radius: radius)
             }
             
@@ -618,7 +617,7 @@ class ProteinViewer: ObservableObject {
                 var material = SimpleMaterial()
                 
                 // 使用常量中的颜色
-                var colorRGBA = Constants.atomColors[element] ?? SIMD4<Float>(0.8, 0.2, 0.8, 1.0) // 默认紫色
+                let colorRGBA = Constants.atomColors[element] ?? SIMD4<Float>(0.8, 0.2, 0.8, 1.0) // 默认紫色
                 
                 material.color = .init(tint: UIColor(red: CGFloat(colorRGBA.x),
                                                      green: CGFloat(colorRGBA.y),
@@ -1569,7 +1568,7 @@ class ProteinViewer: ObservableObject {
         print("==== 添加测量点 ==== : 索引=\(atomIndex)，当前测量点数=\(measurementPoints.count)")
         
         // 验证原子是否存在
-        guard let atom = atomEntityMap[atomIndex] else {
+        if !atomEntityMap.keys.contains(atomIndex) {
             print("错误：无法找到索引为\(atomIndex)的原子实体")
             return
         }
@@ -1585,7 +1584,7 @@ class ProteinViewer: ObservableObject {
         print("添加测量点成功，当前测量点列表：\(measurementPoints)")
         
         // 应用特殊高亮颜色
-        if let atomEntity = atomEntityMap[atomIndex] as? ModelEntity {
+        if let atomEntity = atomEntityMap[atomIndex] {
             // 应用鲜明的蓝色高亮
             let highlightMaterial = SimpleMaterial(
                 color: .cyan,
@@ -2353,7 +2352,9 @@ class ProteinViewer: ObservableObject {
         uniformsArray.uniforms[0].modelViewMatrix = viewMatrix * modelMatrix
         
         // 为着色器设置统一变量
-        renderEncoder.setVertexBytes(&uniformsArray, length: MemoryLayout<ShaderTypes.UniformsArray>.size, index: ShaderTypes.BufferIndex.uniforms.rawValue)
+        withUnsafePointer(to: uniformsArray) { pointer in
+            renderEncoder.setVertexBytes(pointer, length: MemoryLayout<ShaderTypes.UniformsArray>.size, index: ShaderTypes.BufferIndex.uniforms.rawValue)
+        }
         
         // TODO: 绘制几何体
         // 例如: renderEncoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: vertexCount)
@@ -2485,7 +2486,7 @@ class ProteinViewer: ObservableObject {
                 var material = SimpleMaterial()
                 
                 // 获取基础颜色
-                var baseColor = Constants.atomColors[element] ?? SIMD4<Float>(0.8, 0.2, 0.8, 1.0)
+                let baseColor = Constants.atomColors[element] ?? SIMD4<Float>(0.8, 0.2, 0.8, 1.0)
                 
                 // 增强颜色
                 var enhancedColor = baseColor

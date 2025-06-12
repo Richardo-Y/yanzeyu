@@ -119,7 +119,6 @@ struct ProteinModelView: View {
         .gesture(spatialTapGesture(modelData: modelData))
         .gesture(dragGesture(modelData: modelData))
         .gesture(rotationGesture(modelData: modelData))
-        .gesture(magnificationGesture(modelData: modelData))
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .shadow(color: Color.black.opacity(0.1), radius: 10, x: 0, y: 5)
         .padding(10)
@@ -251,7 +250,7 @@ struct ProteinModelView: View {
             
             ModelControlButton(
                 systemName: "rotate.3d",
-                label: "自由旋转",
+                label: "旋转模型",
                 isActive: $viewModel.isRotating
             ) {
                 viewModel.toggleRotation()
@@ -267,7 +266,7 @@ struct ProteinModelView: View {
             
             ModelControlButton(
                 systemName: "plus.magnifyingglass",
-                label: "缩放",
+                label: "缩放模型",
                 isActive: $viewModel.isScaling
             ) {
                 viewModel.toggleScaling()
@@ -285,9 +284,8 @@ struct ProteinModelView: View {
             
             Spacer()
         }
-        .padding(20)
+        .padding()
         .glassBackgroundEffect()
-        .frame(width: 300, height: 800)
     }
     
     // 显示控制装饰物 
@@ -625,50 +623,92 @@ struct ProteinModelView: View {
             }
     }
     
-    // 拖拽手势
+    // 拖拽手势（包含移动、旋转和缩放功能）
     private func dragGesture(modelData: ProteinModelData) -> some Gesture {
-        // 添加对移动状态的跟踪
-        DragGesture(minimumDistance: 5) // 大幅提高最小识别距离，避免轻微抖动触发移动
+        DragGesture(minimumDistance: 5)
             .onChanged { value in
-                // 只有在移动模式下才处理拖拽
-                guard viewModel.isMoving else { return }
-                
-                // 忽略过小的移动距离，防止抖动
-                let totalDistance = sqrt(pow(value.translation.width, 2) + pow(value.translation.height, 2))
-                guard totalDistance > 10 else { return } // 忽略过小的移动
-                
-                print("⚠️ 拖拽手势检测到变化: dx=\(value.translation.width), dy=\(value.translation.height)")
-                
-                guard let rootEntity = modelData.proteinViewer.getScene() else {
-                    print("❌ 拖拽手势：未能获取场景实体")
-                    return
+                // 根据当前模式执行相应操作
+                if viewModel.isMoving {
+                    // 移动模式 - 灵敏度降低为原来的一半
+                    print("⚠️ 拖拽手势检测到变化: dx=\(value.translation.width), dy=\(value.translation.height)")
+                    
+                    guard let rootEntity = modelData.proteinViewer.getScene() else {
+                        print("❌ 拖拽手势：未能获取场景实体")
+                        return
+                    }
+                    
+                    let sensitivity: Float = 0.00025 // 原来是 0.0005
+                    let totalDistance = sqrt(pow(value.translation.width, 2) + pow(value.translation.height, 2))
+                    let nonLinearFactor = Float(min(1.0, totalDistance / 200))
+                    let effectiveSensitivity = sensitivity * nonLinearFactor
+                    
+                    let deltaX = Float(value.translation.width) * effectiveSensitivity
+                    let deltaY = Float(-value.translation.height) * effectiveSensitivity
+                    
+                    let currentPosition = rootEntity.position
+                    rootEntity.position = SIMD3<Float>(
+                        currentPosition.x + deltaX,
+                        currentPosition.y + deltaY,
+                        currentPosition.z
+                    )
+                    
+                    viewModel.lastAction = "正在移动模型"
+                } else if viewModel.isRotating {
+                    // 旋转模式 - 灵敏度降低为原来的一半
+                    print("⚠️ 旋转手势检测到变化: dx=\(value.translation.width), dy=\(value.translation.height)")
+                    
+                    guard let rootEntity = modelData.proteinViewer.getScene() else {
+                        print("❌ 旋转手势：未能获取场景实体")
+                        return
+                    }
+                    
+                    let sensitivity: Float = 0.0025 // 原来是 0.005
+                    let rotationX = Float(-value.translation.height) * sensitivity
+                    let rotationY = Float(-value.translation.width) * sensitivity
+                    
+                    // 创建旋转四元数
+                    let xRotation = simd_quatf(angle: rotationX, axis: SIMD3<Float>(1, 0, 0))
+                    let yRotation = simd_quatf(angle: rotationY, axis: SIMD3<Float>(0, 1, 0))
+                    
+                    // 组合旋转
+                    let combinedRotation = yRotation * xRotation
+                    
+                    // 应用旋转
+                    rootEntity.orientation = combinedRotation * rootEntity.orientation
+                    
+                    viewModel.lastAction = "正在旋转模型"
+                } else if viewModel.isScaling {
+                    // 缩放模式 - 灵敏度降低为原来的一半
+                    print("⚠️ 缩放手势检测到变化: dy=\(value.translation.height)")
+                    
+                    guard let rootEntity = modelData.proteinViewer.getScene() else {
+                        print("❌ 缩放手势：未能获取场景实体")
+                        return
+                    }
+                    
+                    let sensitivity: Float = 0.0025 // 原来是 0.005
+                    let scaleDelta = Float(-value.translation.height) * sensitivity
+                    let currentScale = rootEntity.scale.x
+                    let newScale = currentScale * (1 + scaleDelta)
+                    
+                    // 限制缩放范围
+                    let minScale: Float = 0.1
+                    let maxScale: Float = 5.0
+                    let clampedScale = min(max(newScale, minScale), maxScale)
+                    
+                    // 应用缩放 - 保持中心点不变
+                    rootEntity.scale = SIMD3<Float>(repeating: clampedScale)
+                    
+                    viewModel.lastAction = "正在缩放模型 [比例: \(String(format: "%.1f", clampedScale))x]"
                 }
-                
-                // 极大降低灵敏度，提高控制性
-                let sensitivity: Float = 0.0005 // 极低敏感度
-                
-                // 应用非线性变换，小移动时敏感度更低
-                let nonLinearFactor = Float(min(1.0, totalDistance / 200))
-                let effectiveSensitivity = sensitivity * nonLinearFactor
-                
-                let deltaX = Float(value.translation.width) * effectiveSensitivity
-                let deltaY = Float(-value.translation.height) * effectiveSensitivity
-                
-                // 获取当前位置并应用偏移
-                let currentPosition = rootEntity.position
-                rootEntity.position = SIMD3<Float>(
-                    currentPosition.x + deltaX,
-                    currentPosition.y + deltaY,
-                    currentPosition.z
-                )
-                
-                // 添加实时反馈信息
-                viewModel.lastAction = "正在移动模型"
             }
             .onEnded { _ in
                 if viewModel.isMoving {
-                    // 操作结束时更新状态
                     viewModel.lastAction = "移动操作已完成"
+                } else if viewModel.isRotating {
+                    viewModel.lastAction = "旋转操作已完成"
+                } else if viewModel.isScaling {
+                    viewModel.lastAction = "缩放操作已完成"
                 }
             }
     }
@@ -707,39 +747,9 @@ struct ProteinModelView: View {
             }
     }
     
-    // 缩放手势
-    private func magnificationGesture(modelData: ProteinModelData) -> some Gesture {
-        MagnificationGesture()
-            .onChanged { value in
-                // 只有在缩放模式下才处理缩放
-                guard viewModel.isScaling else { return }
-                
-                print("⚠️ 缩放手势检测到变化，比例: \(value.magnitude)")
-                
-                guard let rootEntity = modelData.proteinViewer.getScene() else {
-                    print("❌ 缩放手势：未能获取场景实体")
-                    return
-                }
-                
-                // 计算更灵敏的缩放因子
-                let scaleFactor = Float(value.magnitude * 1.5)
-                
-                // 直接设置缩放值
-                rootEntity.scale = SIMD3<Float>(
-                    scaleFactor,
-                    scaleFactor,
-                    scaleFactor
-                )
-                
-                // 添加实时反馈信息
-                viewModel.lastAction = "正在缩放模型 [比例: \(String(format: "%.1f", scaleFactor))x]"
-            }
-            .onEnded { _ in
-                if viewModel.isScaling {
-                    // 操作结束时更新状态
-                    viewModel.lastAction = "缩放操作已完成"
-                }
-            }
+    // 组合所有手势
+    private func modelGestures(modelData: ProteinModelData) -> some Gesture {
+        dragGesture(modelData: modelData)
     }
     
     // MARK: - 辅助方法
@@ -988,107 +998,7 @@ struct ModelControlButton: View {
     }
 }
 
-// 视图模型 - 控制状态
-class ProteinViewModel: ObservableObject {
-    @Published var isRotating: Bool = false
-    @Published var isMoving: Bool = false
-    @Published var isScaling: Bool = false
-    @Published var isModelLoaded: Bool = false
-    @Published var isChangingColor: Bool = false
-    @Published var lastAction: String = ""
-    @Published var selectedColor: Color? = nil {
-        didSet {
-            // 当颜色变化时立即通知UI更新
-            if selectedColor != oldValue {
-                print("选中颜色已更改: \(String(describing: oldValue)) -> \(String(describing: selectedColor))")
-                DispatchQueue.main.async {
-                    self.objectWillChange.send()
-                }
-            }
-        }
-    }
-    
-    func toggleRotation() {
-        print("🔄 切换旋转模式: 从\(isRotating)到\(!isRotating)")
-        isRotating.toggle()
-        if isRotating {
-            lastAction = "旋转模式已激活，可使用旋转手势调整模型角度"
-            isMoving = false
-            isScaling = false
-            isChangingColor = false
-        } else {
-            lastAction = "旋转模式已关闭"
-        }
-    }
-    
-    func toggleMoving() {
-        print("🔄 切换移动模式: 从\(isMoving)到\(!isMoving)")
-        isMoving.toggle()
-        if isMoving {
-            lastAction = "移动模式已激活，可使用拖拽手势调整模型位置"
-            isRotating = false
-            isScaling = false
-            isChangingColor = false
-        } else {
-            lastAction = "移动模式已关闭"
-        }
-    }
-    
-    func toggleScaling() {
-        print("🔄 切换缩放模式: 从\(isScaling)到\(!isScaling)")
-        isScaling.toggle()
-        if isScaling {
-            lastAction = "缩放模式已激活，可使用捏合手势调整模型大小"
-            isRotating = false
-            isMoving = false
-            isChangingColor = false
-        } else {
-            lastAction = "缩放模式已关闭"
-        }
-    }
-    
-    func toggleColorChange() {
-        print("🔄 切换颜色修改模式: 从\(isChangingColor)到\(!isChangingColor)")
-        
-        // 播放触觉反馈
-        #if os(iOS)
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurred()
-        #endif
-        
-        // 切换颜色修改模式
-        isChangingColor.toggle()
-        
-        if isChangingColor {
-            // 进入颜色修改模式
-            lastAction = "请从颜色面板中选择一个颜色"
-            // 关闭其他模式
-            isRotating = false
-            isMoving = false
-            isScaling = false
-            // 重置选中的颜色
-            selectedColor = nil
-        } else {
-            // 退出颜色修改模式
-            lastAction = "已退出颜色修改模式"
-            // 清除选中的颜色
-            selectedColor = nil
-        }
-        
-        // 通知UI更新
-        objectWillChange.send()
-    }
-    
-    // 重置所有操作状态
-    func resetAllModes() {
-        print("🔄 重置所有模式")
-        isRotating = false
-        isMoving = false
-        isScaling = false
-        isChangingColor = false
-        lastAction = "所有操作模式已重置"
-    }
-}
+
 
 // 颜色选择按钮
 struct ColorButton: View {
