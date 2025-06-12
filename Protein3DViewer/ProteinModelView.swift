@@ -629,7 +629,7 @@ struct ProteinModelView: View {
             .onChanged { value in
                 // 根据当前模式执行相应操作
                 if viewModel.isMoving {
-                    // 移动模式 - 灵敏度降低为原来的一半
+                    // 移动模式 - 灵敏度降低为原来的四分之一
                     print("⚠️ 拖拽手势检测到变化: dx=\(value.translation.width), dy=\(value.translation.height)")
                     
                     guard let rootEntity = modelData.proteinViewer.getScene() else {
@@ -637,7 +637,7 @@ struct ProteinModelView: View {
                         return
                     }
                     
-                    let sensitivity: Float = 0.00025 // 原来是 0.0005
+                    let sensitivity: Float = 0.00005 // 原来是 0.00025
                     let totalDistance = sqrt(pow(value.translation.width, 2) + pow(value.translation.height, 2))
                     let nonLinearFactor = Float(min(1.0, totalDistance / 200))
                     let effectiveSensitivity = sensitivity * nonLinearFactor
@@ -654,7 +654,7 @@ struct ProteinModelView: View {
                     
                     viewModel.lastAction = "正在移动模型"
                 } else if viewModel.isRotating {
-                    // 旋转模式 - 灵敏度降低为原来的一半
+                    // 旋转模式 - 灵敏度降低为原来的四分之一
                     print("⚠️ 旋转手势检测到变化: dx=\(value.translation.width), dy=\(value.translation.height)")
                     
                     guard let rootEntity = modelData.proteinViewer.getScene() else {
@@ -662,7 +662,7 @@ struct ProteinModelView: View {
                         return
                     }
                     
-                    let sensitivity: Float = 0.0025 // 原来是 0.005
+                    let sensitivity: Float = 0.00005 // 原来是 0.0025
                     let rotationX = Float(-value.translation.height) * sensitivity
                     let rotationY = Float(-value.translation.width) * sensitivity
                     
@@ -678,7 +678,7 @@ struct ProteinModelView: View {
                     
                     viewModel.lastAction = "正在旋转模型"
                 } else if viewModel.isScaling {
-                    // 缩放模式 - 灵敏度降低为原来的一半
+                    // 缩放模式 - 灵敏度降低为原来的四分之一
                     print("⚠️ 缩放手势检测到变化: dy=\(value.translation.height)")
                     
                     guard let rootEntity = modelData.proteinViewer.getScene() else {
@@ -686,7 +686,7 @@ struct ProteinModelView: View {
                         return
                     }
                     
-                    let sensitivity: Float = 0.0025 // 原来是 0.005
+                    let sensitivity: Float = 0.00005 // 原来是 0.0025
                     let scaleDelta = Float(-value.translation.height) * sensitivity
                     let currentScale = rootEntity.scale.x
                     let newScale = currentScale * (1 + scaleDelta)
