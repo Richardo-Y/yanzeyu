@@ -44,6 +44,12 @@ class AppModel: ObservableObject {
     @Published var showFileImporter: Bool = false
     @Published var showError: Bool = false
     
+    // 协作相关状态
+    @Published var collaborationManager: CollaborationManager?
+    @Published var spaceSynchronizer: SpaceSynchronizer?
+    @Published var userRepresentation: UserRepresentation?
+    @Published var showCollaborationView: Bool = false
+    
     // 打开PDB文件
     func openPDBFile(url: URL) async {
         do {
@@ -292,5 +298,21 @@ class AppModel: ObservableObject {
         if proteinModels[id] != nil {
             activeProteinModelID = id
         }
+    }
+    
+    // 初始化协作组件
+    func initializeCollaboration() {
+        let manager = CollaborationManager()
+        self.collaborationManager = manager
+        self.spaceSynchronizer = SpaceSynchronizer(collaborationManager: manager)
+        self.userRepresentation = UserRepresentation(collaborationManager: manager)
+    }
+    
+    // 清理协作组件
+    func cleanupCollaboration() {
+        collaborationManager?.leaveSession()
+        collaborationManager = nil
+        spaceSynchronizer = nil
+        userRepresentation = nil
     }
 }

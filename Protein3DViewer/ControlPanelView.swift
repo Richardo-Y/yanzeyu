@@ -58,6 +58,33 @@ struct ControlPanelView: View {
                         // 文件操作按钮区
                         VStack(spacing: 12) {
                             HStack {
+                                Button(action: {
+                                    appModel.showCollaborationView = true
+                                }) {
+                                    Label("多人协作", systemImage: "person.2.fill")
+                                        .font(.system(size: 24))
+                                        .padding(.vertical, 8)
+                                        .padding(.horizontal, 16)
+                                }
+                                .buttonStyle(.bordered)
+                               
+                                
+                                Spacer()
+                                
+                                if appModel.collaborationManager?.isConnected == true {
+                                    Button(action: {
+                                        appModel.collaborationManager?.leaveSession()
+                                    }) {
+                                        Label("离开协作", systemImage: "xmark.circle.fill")
+                                            .font(.system(size: 24))
+                                            .padding(.vertical, 8)
+                                            .padding(.horizontal, 16)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .tint(.red)
+                                }
+                            }
+                            HStack {
                                 Button("打开 PDB 文件") {
                                     appModel.showFileImporter = true
                                 }
@@ -159,6 +186,10 @@ struct ControlPanelView: View {
                 openWindow(id: "proteinModel")
                 appModel.shouldOpenModelWindow = false
             }
+        }
+        // 协作视图
+        .sheet(isPresented: $appModel.showCollaborationView) {
+            CollaborationView()
         }
     }
 }
