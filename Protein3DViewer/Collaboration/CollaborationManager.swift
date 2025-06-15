@@ -10,6 +10,7 @@ enum CollaborationMessage: Codable {
     case annotation(annotation: Annotation)
     case joinRequest(userID: String)
     case modelState(state: ModelState)
+    case syncRequest(from: String)
 }
 
 /// 模型状态
@@ -18,6 +19,8 @@ struct ModelState: Codable {
     var scale: SIMD3<Float>
     var annotations: [Annotation]
     var selectedAtoms: Set<Int>
+    var currentModel: String? // 当前模型名称
+    var modelData: Data? // 新增：模型数据
 }
 
 /// 注释结构
@@ -38,13 +41,28 @@ class CollaborationManager: NSObject, ObservableObject {
     private var browser: MCNearbyServiceBrowser?
     private let serviceType = "protein-viewer"
     
-    @Published var connectedPeers: [MCPeerID] = []
+    @Published var connectedPeers: [MCPeerID] = [] {
+        didSet {
+            print("[CollaborationManager] 当前连接的 peers: \(connectedPeers.map { $0.displayName })")
+        }
+    }
     @Published var isHosting: Bool = false
-    @Published var isConnected: Bool = false
+    @Published var isConnected: Bool = false {
+        didSet {
+            print("[CollaborationManager] isConnected 状态变为: \(isConnected)")
+        }
+    }
     @Published var errorMessage: String?
+    @Published var isHost: Bool = false
+    @Published var canSync: Bool = false
+    @Published var showSyncRequest: Bool = false
+    @Published var syncRequestFrom: String = ""
     
     /// 用于获取当前模型状态的闭包，由外部注入
     var currentModelStateProvider: (() -> ModelState?)?
+    
+    /// 新增：用于获取当前模型数据的闭包
+    var currentModelDataProvider: (() -> Data?)?
     
     // MARK: - Initialization
     override init() {
@@ -72,6 +90,7 @@ class CollaborationManager: NSObject, ObservableObject {
         advertiser?.startAdvertisingPeer()
         
         isHosting = true
+        isHost = true
     }
     
     func stopHosting() {
@@ -86,6 +105,8 @@ class CollaborationManager: NSObject, ObservableObject {
         browser = MCNearbyServiceBrowser(peer: session.myPeerID, serviceType: serviceType)
         browser?.delegate = self
         browser?.startBrowsingForPeers()
+        
+        isHost = false
     }
     
     func leaveSession() {
@@ -95,15 +116,54 @@ class CollaborationManager: NSObject, ObservableObject {
         isConnected = false
     }
     
+    func requestModelSync() {
+        guard let session = session, !connectedPeers.isEmpty else { return }
+        // 新增：确保所有 peer 都是 .connected 状态
+        let allConnected = session.connectedPeers.count == connectedPeers.count
+        if !allConnected {
+            print("[CollaborationManager] 有 peer 未完全连接，暂不发送同步请求")
+            return
+        }
+        do {
+            let message = CollaborationMessage.syncRequest(from: session.myPeerID.displayName)
+            let data = try JSONEncoder().encode(message)
+            try session.send(data, toPeers: connectedPeers, with: .reliable)
+        } catch {
+            errorMessage = "发送同步请求失败: \(error.localizedDescription)"
+        }
+    }
+    
     func sendModelState(_ state: ModelState) {
         guard let session = session, !connectedPeers.isEmpty else { return }
-        
+        // 新增：确保所有 peer 都是 .connected 状态
+        let allConnected = session.connectedPeers.count == connectedPeers.count
+        if !allConnected {
+            print("[CollaborationManager] 有 peer 未完全连接，暂不发送模型状态")
+            return
+        }
         do {
-            let data = try JSONEncoder().encode(state)
+            // 获取当前模型数据
+            var updatedState = state
+            updatedState.modelData = currentModelDataProvider?()
+            
+            let message = CollaborationMessage.modelState(state: updatedState)
+            let data = try JSONEncoder().encode(message)
             try session.send(data, toPeers: connectedPeers, with: .reliable)
         } catch {
             errorMessage = "发送模型状态失败: \(error.localizedDescription)"
         }
+    }
+    
+    func handleSyncRequest(from peerID: MCPeerID, accept: Bool) {
+        if accept, let modelState = currentModelStateProvider?() {
+            do {
+                let data = try JSONEncoder().encode(CollaborationMessage.modelState(state: modelState))
+                try session?.send(data, toPeers: [peerID], with: .reliable)
+            } catch {
+                errorMessage = "发送模型状态失败: \(error.localizedDescription)"
+            }
+        }
+        showSyncRequest = false
     }
 }
 
@@ -154,6 +214,19 @@ extension CollaborationManager: MCSessionDelegate {
     private func handleReceivedMessage(_ message: CollaborationMessage, from peerID: MCPeerID) {
         // 处理接收到的消息
         switch message {
+        case .syncRequest(let fromName):
+            // 如果是主机，显示确认对话框
+            if isHost {
+                syncRequestFrom = fromName
+                showSyncRequest = true
+            }
+        case .modelState(let state):
+            // 发送通知，包含完整的模型状态
+            NotificationCenter.default.post(
+                name: .modelStateReceived,
+                object: nil,
+                userInfo: ["modelState": state]
+            )
         case .modelTransform(let transform):
             // 更新模型变换
             break
@@ -165,9 +238,6 @@ extension CollaborationManager: MCSessionDelegate {
             break
         case .joinRequest(let userID):
             // 处理加入请求
-            break
-        case .modelState(let state):
-            // 更新模型状态
             break
         }
     }
@@ -195,4 +265,9 @@ extension CollaborationManager: MCNearbyServiceBrowserDelegate {
             isConnected = !connectedPeers.isEmpty
         }
     }
+}
+
+// 修改：通知名称
+extension Notification.Name {
+    static let modelStateReceived = Notification.Name("modelStateReceived")
 } 

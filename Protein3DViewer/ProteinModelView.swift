@@ -637,7 +637,7 @@ struct ProteinModelView: View {
                         return
                     }
                     
-                    let sensitivity: Float = 0.00005 // 原来是 0.00025
+                    let sensitivity: Float = 0.000125 // 原来是 0.00025
                     let totalDistance = sqrt(pow(value.translation.width, 2) + pow(value.translation.height, 2))
                     let nonLinearFactor = Float(min(1.0, totalDistance / 200))
                     let effectiveSensitivity = sensitivity * nonLinearFactor
@@ -662,7 +662,7 @@ struct ProteinModelView: View {
                         return
                     }
                     
-                    let sensitivity: Float = 0.00005 // 原来是 0.0025
+                    let sensitivity: Float = 0.00125 // 原来是 0.0025
                     let rotationX = Float(-value.translation.height) * sensitivity
                     let rotationY = Float(-value.translation.width) * sensitivity
                     
@@ -686,7 +686,7 @@ struct ProteinModelView: View {
                         return
                     }
                     
-                    let sensitivity: Float = 0.00005 // 原来是 0.0025
+                    let sensitivity: Float = 0.00125 // 原来是 0.0025
                     let scaleDelta = Float(-value.translation.height) * sensitivity
                     let currentScale = rootEntity.scale.x
                     let newScale = currentScale * (1 + scaleDelta)

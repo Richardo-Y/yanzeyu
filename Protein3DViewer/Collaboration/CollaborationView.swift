@@ -9,9 +9,11 @@ struct CollaborationView: View {
     
     @State private var showJoinAlert = false
     @State private var showHostAlert = false
+    @State private var showExitConfirmation = false
     
     init() {
         let manager = CollaborationManager()
+        _collaborationManager = StateObject(wrappedValue: manager)
         _spaceSynchronizer = StateObject(wrappedValue: SpaceSynchronizer(collaborationManager: manager))
         _userRepresentation = StateObject(wrappedValue: UserRepresentation(collaborationManager: manager))
     }
@@ -21,7 +23,11 @@ struct CollaborationView: View {
             // 返回按钮
             HStack {
                 Button(action: {
-                    appModel.showCollaborationView = false
+                    if collaborationManager.isConnected {
+                        showExitConfirmation = true
+                    } else {
+                        appModel.showCollaborationView = false
+                    }
                 }) {
                     Label("返回", systemImage: "chevron.left")
                         .font(.system(size: 20, weight: .medium))
@@ -56,6 +62,35 @@ struct CollaborationView: View {
             Button("取消", role: .cancel) {}
         } message: {
             Text("将创建一个新的协作会话")
+        }
+        
+        .alert("退出协作", isPresented: $showExitConfirmation) {
+            Button("仅退出界面") {
+                appModel.showCollaborationView = false
+            }
+            
+            Button("离开会话", role: .destructive) {
+                collaborationManager.leaveSession()
+                appModel.showCollaborationView = false
+            }
+            
+            Button("取消", role: .cancel) {}
+        }
+        
+        // 新增：同步请求确认对话框
+        .alert("同步请求", isPresented: $collaborationManager.showSyncRequest) {
+            Button("接受") {
+                if let peer = collaborationManager.connectedPeers.first {
+                    collaborationManager.handleSyncRequest(from: peer, accept: true)
+                }
+            }
+            Button("拒绝", role: .cancel) {
+                if let peer = collaborationManager.connectedPeers.first {
+                    collaborationManager.handleSyncRequest(from: peer, accept: false)
+                }
+            }
+        } message: {
+            Text("\(collaborationManager.syncRequestFrom) 请求同步当前模型")
         }
     }
     
@@ -97,6 +132,14 @@ struct CollaborationView: View {
                 Label("离开会话", systemImage: "xmark.circle")
             }
             .disabled(!collaborationManager.isConnected)
+            
+            if collaborationManager.isConnected && !collaborationManager.isHost {
+                Button(action: {
+                    collaborationManager.requestModelSync()
+                }) {
+                    Label("同步模型", systemImage: "arrow.triangle.2.circlepath")
+                }
+            }
         }
     }
     

@@ -19,6 +19,7 @@ class ProteinModelData: ObservableObject, Identifiable {
     @Published var atomCount: Int = 0
     @Published var molecularWeight: Double = 0.0
     @Published var sequence: String = "未获取序列"
+    @Published var pdbData: Data? = nil
     
     init(proteinViewer: ProteinViewer) {
         self.proteinViewer = proteinViewer

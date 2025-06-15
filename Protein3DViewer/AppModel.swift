@@ -306,6 +306,16 @@ class AppModel: ObservableObject {
         self.collaborationManager = manager
         self.spaceSynchronizer = SpaceSynchronizer(collaborationManager: manager)
         self.userRepresentation = UserRepresentation(collaborationManager: manager)
+        
+        // 设置模型数据提供者
+        manager.currentModelDataProvider = { [weak self] in
+            guard let self = self,
+                  let modelID = self.activeProteinModelID,
+                  let modelData = self.proteinModels[modelID] else {
+                return nil
+            }
+            return modelData.pdbData
+        }
     }
     
     // 清理协作组件
