@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ProteinFile: Codable {
+public struct ProteinFile {
     public let fileType: FileType
     public let fileName: String
     public let fileExtension: String
@@ -25,7 +25,7 @@ public struct ProteinFile: Codable {
     }
 }
 
-public struct ProteinFileInfo: Codable {
+public struct ProteinFileInfo {
     public let pdbID: String?
     public let description: String?
     public let authors: String?
@@ -44,7 +44,7 @@ public struct ProteinFileInfo: Codable {
     }
 }
 
-public enum FileType: String, Codable {
+public enum FileType {
     case staticStructure
     case trajectory
 } 

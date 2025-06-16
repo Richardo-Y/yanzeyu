@@ -1,6 +1,6 @@
 import Foundation
 
-public enum Residue: String, CaseIterable, Codable {
+public enum Residue: String, CaseIterable {
     case alanine = "ALA"
     case arginine = "ARG"
     case asparagine = "ASN"

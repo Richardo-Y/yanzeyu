@@ -1,6 +1,6 @@
 import Foundation
 
-public enum SecondaryStructure: Codable {
+public enum SecondaryStructure {
     case helix
     case sheet
     case loop

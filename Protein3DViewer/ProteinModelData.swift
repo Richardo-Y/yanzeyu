@@ -43,28 +43,4 @@ class ProteinModelData: ObservableObject, Identifiable {
             self.sequence = sequence
         }
     }
-    
-    // 从新的模型数据更新
-    func updateFrom(_ newData: ModelData) {
-        // 更新基本信息
-        updateProteinInfo(
-            name: newData.name,
-            atomCount: newData.atomCount,
-            molecularWeight: newData.molecularWeight,
-            sequence: newData.sequence
-        )
-        
-        // 更新PDB数据
-        if let pdbData = newData.pdbData {
-            self.pdbData = pdbData
-        }
-        
-        // 异步更新蛋白质查看器
-        Task {
-            await proteinViewer.updateFromModelData(newData)
-        }
-    }
-    
-    private func createProteinSurface() async {
-    }
 } 
