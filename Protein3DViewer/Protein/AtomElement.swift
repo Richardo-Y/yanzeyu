@@ -1,6 +1,6 @@
 import Foundation
 
-public enum AtomElement: String, CaseIterable {
+public enum AtomElement: String, CaseIterable, Codable {
     case hydrogen = "H"
     case helium = "He"
     case lithium = "Li"

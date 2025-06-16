@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-public struct Protein {
+public struct Protein: Codable {
     public let configurationCount: Int
     public let configurationEnergies: [Float]?
     public let atoms: ContiguousArray<simd_float3>
@@ -38,7 +38,7 @@ public struct Protein {
     }
 }
 
-public struct ProteinElementComposition {
+public struct ProteinElementComposition: Codable {
     public let elements: [AtomElement]
     
     public init(elements: [AtomElement]) {
@@ -46,7 +46,7 @@ public struct ProteinElementComposition {
     }
 }
 
-public struct ProteinChainComposition {
+public struct ProteinChainComposition: Codable {
     public let chainIDs: [ChainID]?
     
     public init(chainIDs: [ChainID]?) {
@@ -54,7 +54,7 @@ public struct ProteinChainComposition {
     }
 }
 
-public struct ProteinResidueComposition {
+public struct ProteinResidueComposition: Codable {
     public let residues: [Residue]?
     
     public init(residues: [Residue]?) {

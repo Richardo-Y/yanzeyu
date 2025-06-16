@@ -18,7 +18,7 @@ struct PDBInfo {
 @MainActor
 class ProteinViewer: ObservableObject {
     // MARK: - Display Mode
-    enum DisplayMode {
+    enum DisplayMode: String, Codable {
         case ballAndStick    // 球棍模型
         case spaceFilling    // 空间填充模型
         case proteinRibbon   // 蛋白质飘带模型
@@ -26,7 +26,7 @@ class ProteinViewer: ObservableObject {
     }
     
     // MARK: - Data Types
-    struct AtomData {
+    struct AtomData: Codable {
         let element: String
         let position: SIMD3<Float>
         let index: Int
@@ -309,7 +309,7 @@ class ProteinViewer: ObservableObject {
                 
                 // 创建新材质
                 var material = SimpleMaterial()
-                material.color = .init(tint: defaultColor)
+                material.color = defaultColor
                 material.roughness = .init(floatLiteral: 0.5)
                 material.metallic = .init(floatLiteral: 0.05)
                 
@@ -619,10 +619,10 @@ class ProteinViewer: ObservableObject {
                 // 使用常量中的颜色
                 let colorRGBA = Constants.atomColors[element] ?? SIMD4<Float>(0.8, 0.2, 0.8, 1.0) // 默认紫色
                 
-                material.color = .init(tint: UIColor(red: CGFloat(colorRGBA.x),
+                material.color = UIColor(red: CGFloat(colorRGBA.x),
                                                      green: CGFloat(colorRGBA.y),
                                                      blue: CGFloat(colorRGBA.z),
-                                                     alpha: CGFloat(colorRGBA.w)))
+                                                     alpha: CGFloat(colorRGBA.w))
                 
                 // 添加适度的材质属性，降低金属感和光滑度
                 material.roughness = .init(floatLiteral: 0.5)  // 增加粗糙度
@@ -678,11 +678,11 @@ class ProteinViewer: ObservableObject {
                 let colorRGBA = Constants.atomColors[element] ?? SIMD4<Float>(0.8, 0.2, 0.8, 1.0)
                 
                 // 设置基本材质属性
-                material.color = .init(tint: UIColor(
+                material.color = UIColor(
                     red: CGFloat(colorRGBA.x),
                     green: CGFloat(colorRGBA.y),
                     blue: CGFloat(colorRGBA.z),
-                    alpha: CGFloat(colorRGBA.w)))
+                    alpha: CGFloat(colorRGBA.w))
                 
                 material.roughness = .init(floatLiteral: 0.5)  // 标准粗糙度
                 material.metallic = .init(floatLiteral: 0.05)  // 低金属感
@@ -1419,10 +1419,10 @@ class ProteinViewer: ObservableObject {
                     // 设置材质属性
                     material.roughness = .init(floatLiteral: 0.3) // 中等粗糙度
                     material.metallic = .init(floatLiteral: 0.1) // 低金属感
-                    material.color = .init(tint: UIColor(red: CGFloat(baseColor.x),
+                    material.color = UIColor(red: CGFloat(baseColor.x),
                                                   green: CGFloat(baseColor.y),
                                                   blue: CGFloat(baseColor.z),
-                                                  alpha: CGFloat(baseColor.w)))
+                                                  alpha: CGFloat(baseColor.w))
                     
                     atomEntity.model?.materials = [material]
                 }
@@ -1525,11 +1525,11 @@ class ProteinViewer: ObservableObject {
                     1.0  // 保持完全不透明
                 )
                 
-                material.color = .init(tint: UIColor(
+                material.color = UIColor(
                     red: CGFloat(finalColor.x),
                     green: CGFloat(finalColor.y),
                     blue: CGFloat(finalColor.z),
-                    alpha: CGFloat(finalColor.w)))
+                    alpha: CGFloat(finalColor.w))
                 
                 atomEntity.model?.materials = [material]
             }
@@ -2514,11 +2514,11 @@ class ProteinViewer: ObservableObject {
                 }
                 
                 // 应用增强的颜色
-                material.color = .init(tint: UIColor(
+                material.color = UIColor(
                     red: CGFloat(enhancedColor.x),
                     green: CGFloat(enhancedColor.y),
                     blue: CGFloat(enhancedColor.z),
-                    alpha: CGFloat(enhancedColor.w)))
+                    alpha: CGFloat(enhancedColor.w))
                 
                 // 设置材质属性
                 material.roughness = .init(floatLiteral: 0.3) // 更光滑
@@ -4331,7 +4331,10 @@ class ProteinViewer: ObservableObject {
         
         // 创建新材质，使用与createRealityKitModel方法相同的设置
         var material = SimpleMaterial()
-        material.color = .init(tint: color)
+        material.color = UIColor(red: CGFloat(color.x),
+                        green: CGFloat(color.y),
+                        blue: CGFloat(color.z),
+                        alpha: CGFloat(color.w))
         material.roughness = .init(floatLiteral: 0.5)  // 增加粗糙度
         material.metallic = .init(floatLiteral: 0.05)  // 大幅降低金属感
         
@@ -4362,12 +4365,11 @@ class ProteinViewer: ObservableObject {
             red: CGFloat(colorRGBA.x),
             green: CGFloat(colorRGBA.y),
             blue: CGFloat(colorRGBA.z),
-            alpha: CGFloat(colorRGBA.w)
-        )
+            alpha: CGFloat(colorRGBA.w))
         
         // 创建新材质，使用与createRealityKitModel方法相同的设置
         var material = SimpleMaterial()
-        material.color = .init(tint: defaultColor)
+        material.color = defaultColor
         material.roughness = .init(floatLiteral: 0.5)  // 增加粗糙度
         material.metallic = .init(floatLiteral: 0.05)  // 大幅降低金属感
         
@@ -4408,7 +4410,10 @@ class ProteinViewer: ObservableObject {
             if let atomEntity = atomEntityMap[index] as? ModelEntity {
                 // 创建新材质
                 var material = SimpleMaterial()
-                material.color = .init(tint: color)
+                material.color = UIColor(red: CGFloat(color.x),
+                        green: CGFloat(color.y),
+                        blue: CGFloat(color.z),
+                        alpha: CGFloat(color.w))
                 material.roughness = .init(floatLiteral: 0.5)
                 material.metallic = .init(floatLiteral: 0.05)
                 
@@ -4547,6 +4552,154 @@ class ProteinViewer: ObservableObject {
         measurementLines.append(textEntity)
         rootEntity?.addChild(textEntity)
     }
+    
+    // 从模型数据更新蛋白质模型
+    func updateFromModelData(_ data: Data) async throws {
+        print("🔄 开始从模型数据更新蛋白质模型")
+        
+        // 1. 清除现有模型
+        clearModel()
+        
+        // 2. 解析模型数据
+        guard let proteinFile = try? JSONDecoder().decode(ProteinFile.self, from: data) else {
+            throw NSError(domain: "ProteinViewer", code: -1, userInfo: [NSLocalizedDescriptionKey: "无法解析模型数据"])
+        }
+        
+        // 3. 获取第一个模型（如果有多个模型，默认使用第一个）
+        guard let protein = proteinFile.models.first else {
+            throw NSError(domain: "ProteinViewer", code: -2, userInfo: [NSLocalizedDescriptionKey: "模型数据为空"])
+        }
+        
+        // 4. 更新原子数据
+        atomsData = protein.atoms.enumerated().map { index, position in
+            let element = protein.atomElements[index]
+            return AtomData(element: element.rawValue, position: position, index: index)
+        }
+        
+        // 5. 创建新的场景实体
+        let newRootEntity = Entity()
+        newRootEntity.name = "protein_root"
+        rootEntity = newRootEntity
+        
+        // 6. 创建原子实体
+        atomsEntity = Entity()
+        atomsEntity.name = "atoms"
+        newRootEntity.addChild(atomsEntity)
+        
+        // 7. 创建化学键实体
+        bondsEntity = Entity()
+        bondsEntity.name = "bonds"
+        newRootEntity.addChild(bondsEntity)
+        
+        // 8. 根据当前显示模式重建模型
+        switch displayMode {
+        case .ballAndStick:
+            await createRealityKitModel(lowQualityMode: false)
+        case .spaceFilling:
+            await createRealityKitModel(lowQualityMode: false)
+        case .proteinRibbon:
+            await createProteinRibbon()
+        case .proteinSurface:
+            await createProteinSurface()
+        }
+        
+        // 9. 重置模型位置和缩放
+        await resetAndAdaptToScreen()
+        
+        print("✅ 模型更新完成")
+    }
+    
+    // 清除现有模型
+    private func clearModel() {
+        print("🧹 清除现有模型")
+        
+        // 清除原子实体
+        atomsEntity.children.forEach { $0.removeFromParent() }
+        atomEntityMap.removeAll()
+        
+        // 清除化学键实体
+        bondsEntity.children.forEach { $0.removeFromParent() }
+        
+        // 清除测量相关
+        measurementPoints.removeAll()
+        measurementLines.forEach { $0.removeFromParent() }
+        measurementLines.removeAll()
+        
+        // 清除选中状态
+        selectedAtoms.removeAll()
+        
+        // 清除原子数据
+        atomsData.removeAll()
+    }
+    
+    // 创建模型
+    private func createModel() async {
+        print("🔄 开始创建模型")
+        
+        // 清空当前实体
+        atomsEntity.children.removeAll()
+        bondsEntity.children.removeAll()
+        atomEntityMap.removeAll()
+        
+        // 根据显示模式创建模型
+        switch displayMode {
+        case .ballAndStick:
+            print("创建球棍模型")
+            await createRealityKitModel(lowQualityMode: false)
+            
+        case .spaceFilling:
+            print("创建空间填充模型")
+            await createRealityKitModel(lowQualityMode: false)
+            
+        case .proteinRibbon:
+            print("创建飘带模型")
+            await createProteinRibbon()
+            
+        case .proteinSurface:
+            print("创建表面模型")
+            await createProteinSurface()
+        }
+        
+        // 调整模型位置和大小
+        centerModel()
+        
+        print("✅ 模型创建完成")
+    }
+    
+    // 更新模型数据
+    func updateFromModelData(_ modelData: ModelData) async {
+        print("🔄 开始更新模型数据")
+        
+        // 清除当前模型
+        clearCurrentModel()
+        
+        // 更新原子数据
+        if let atoms = modelData.atoms {
+            for atom in atoms {
+                let atomData = AtomData(
+                    element: atom.element,
+                    position: atom.position,
+                    index: atom.index
+                )
+                atomsData.append(atomData)
+            }
+        }
+        
+        // 更新显示模式
+        if let newDisplayMode = modelData.displayMode {
+            displayMode = newDisplayMode
+        }
+        
+        // 更新化学键显示状态
+        if let showBonds = modelData.showBonds {
+            self.showBonds = showBonds
+        }
+        
+        // 重新创建模型
+        await createModel()
+        
+        print("✅ 模型数据更新完成")
+    }
 }
 
 // MARK: - String Extensions
@@ -4558,3 +4711,149 @@ extension String {
     }
 }
 
+// MARK: - 状态同步
+extension ProteinViewer {
+    // 获取当前模型状态
+    func getCurrentState() -> ProteinModelState {
+        // 准备模型数据
+        var modelData: Data?
+        if let encodedData = try? JSONEncoder().encode(atomsData) {
+            modelData = encodedData
+        }
+        
+        // 获取变换和缩放
+        let transform = rootEntity?.transform.matrix ?? simd_float4x4(1.0)
+        let scale = rootEntity?.scale ?? simd_float3(1.0)
+        
+        // 获取自定义颜色
+        var customColors: [Int: ColorData] = [:]
+        for (index, atomEntity) in atomEntityMap {
+            if let material = atomEntity.model?.materials.first as? PhysicallyBasedMaterial {
+                let color = material.baseColor.tint
+                customColors[index] = ColorData(color: color)
+            }
+        }
+        
+        // 创建并返回状态
+        return ProteinModelState(
+            modelData: modelData,
+            transform: transform,
+            scale: scale,
+            displayMode: displayMode.rawValue,
+            showBonds: showBonds,
+            selectedAtoms: Array(selectedAtoms),
+            currentModel: nil, // 原为 name，这里用 nil 或实际蛋白质名称
+            annotations: [], // TODO: 实现注释同步
+            measurementPoints: measurementPoints,
+            customColors: customColors
+        )
+    }
+    
+    // 更新模型状态
+    @MainActor
+    func updateFromState(_ state: ProteinModelState) async {
+        print("开始更新模型状态")
+        
+        // 1. 更新模型数据
+        if let modelData = state.modelData,
+           let decodedData = try? JSONDecoder().decode([AtomData].self, from: modelData) {
+            print("更新原子数据: \(decodedData.count) 个原子")
+            atomsData = decodedData
+            await createModel()
+        }
+        
+        // 2. 更新变换和缩放
+        if let rootEntity = rootEntity {
+            print("更新变换和缩放")
+            rootEntity.transform.matrix = state.transform.matrix
+            rootEntity.scale = state.scale.vector
+        }
+        
+        // 3. 更新显示模式
+        if let newMode = DisplayMode(rawValue: state.displayMode) {
+            print("更新显示模式: \(newMode)")
+            displayMode = newMode
+            await updateDisplayMode(newMode)
+        }
+        
+        // 4. 更新键显示
+        if showBonds != state.showBonds {
+            print("更新键显示: \(state.showBonds)")
+            showBonds = state.showBonds
+            await updateBondsVisibility()
+        }
+        
+        // 5. 更新选中的原子
+        print("更新选中的原子: \(state.selectedAtoms)")
+        selectedAtoms = Set(state.selectedAtoms)
+        await updateSelectedAtoms()
+        
+        // 6. 更新自定义颜色
+        print("更新自定义颜色: \(state.customColors.count) 个原子")
+        for (index, colorData) in state.customColors {
+            if let atomEntity = atomEntityMap[index] {
+                var material = PhysicallyBasedMaterial()
+                material.baseColor = .init(tint: colorData.uiColor)
+                material.roughness = .init(floatLiteral: 0.5)
+                material.metallic = .init(floatLiteral: 0.05)
+                atomEntity.model?.materials = [material]
+            }
+        }
+        
+        // 7. 更新测量点
+        print("更新测量点: \(state.measurementPoints)")
+        measurementPoints = state.measurementPoints
+        await updateMeasurementPoints()
+        
+        print("模型状态更新完成")
+    }
+    
+    // 更新键的可见性
+    private func updateBondsVisibility() async {
+        bondsEntity.isEnabled = showBonds
+    }
+    
+    // 更新选中的原子
+    private func updateSelectedAtoms() async {
+        // 重置所有原子的高亮状态
+        for (_, atomEntity) in atomEntityMap {
+            if let material = atomEntity.model?.materials.first as? PhysicallyBasedMaterial {
+                var newMaterial = material
+                newMaterial.emissiveColor = .init(tint: UIColor.clear)
+                atomEntity.model?.materials = [newMaterial]
+            }
+        }
+        
+        // 高亮选中的原子
+        for index in selectedAtoms {
+            if let atomEntity = atomEntityMap[index],
+               let material = atomEntity.model?.materials.first as? PhysicallyBasedMaterial {
+                var newMaterial = material
+                newMaterial.emissiveColor = .init(tint: .yellow)
+                atomEntity.model?.materials = [newMaterial]
+            }
+        }
+    }
+    
+    // 更新测量点
+    private func updateMeasurementPoints() async {
+        // 清除现有的测量线
+        for line in measurementLines {
+            line.removeFromParent()
+        }
+        measurementLines.removeAll()
+        
+        // 创建新的测量线
+        if measurementPoints.count >= 2 {
+            for i in 0..<measurementPoints.count-1 {
+                let startIndex = measurementPoints[i]
+                let endIndex = measurementPoints[i+1]
+                
+                if let startAtom = atomEntityMap[startIndex],
+                   let endAtom = atomEntityMap[endIndex] {
+                    await createMeasurementLine(from: startAtom, to: endAtom)
+                }
+            }
+        }
+    }
+}

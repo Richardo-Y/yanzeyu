@@ -7,24 +7,92 @@ import SwiftUI
 enum CollaborationMessage: Codable {
     case modelTransform(transform: Transform)
     case userPosition(position: SIMD3<Float>)
-    case annotation(annotation: Annotation)
+    case annotation(annotation: CollaborationAnnotation)
     case joinRequest(userID: String)
-    case modelState(state: ModelState)
+    case modelState(state: CollaborationModelState)
     case syncRequest(from: String)
+
+    private enum CodingKeys: String, CodingKey {
+        case type
+        case transform
+        case position
+        case annotation
+        case userID
+        case state
+        case from
+    }
+
+    private enum MessageType: String, Codable {
+        case modelTransform
+        case userPosition
+        case annotation
+        case joinRequest
+        case modelState
+        case syncRequest
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let type = try container.decode(MessageType.self, forKey: .type)
+        switch type {
+        case .modelTransform:
+            let transform = try container.decode(Transform.self, forKey: .transform)
+            self = .modelTransform(transform: transform)
+        case .userPosition:
+            let position = try container.decode(SIMD3<Float>.self, forKey: .position)
+            self = .userPosition(position: position)
+        case .annotation:
+            let annotation = try container.decode(CollaborationAnnotation.self, forKey: .annotation)
+            self = .annotation(annotation: annotation)
+        case .joinRequest:
+            let userID = try container.decode(String.self, forKey: .userID)
+            self = .joinRequest(userID: userID)
+        case .modelState:
+            let state = try container.decode(CollaborationModelState.self, forKey: .state)
+            self = .modelState(state: state)
+        case .syncRequest:
+            let from = try container.decode(String.self, forKey: .from)
+            self = .syncRequest(from: from)
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .modelTransform(let transform):
+            try container.encode(MessageType.modelTransform, forKey: .type)
+            try container.encode(transform, forKey: .transform)
+        case .userPosition(let position):
+            try container.encode(MessageType.userPosition, forKey: .type)
+            try container.encode(position, forKey: .position)
+        case .annotation(let annotation):
+            try container.encode(MessageType.annotation, forKey: .type)
+            try container.encode(annotation, forKey: .annotation)
+        case .joinRequest(let userID):
+            try container.encode(MessageType.joinRequest, forKey: .type)
+            try container.encode(userID, forKey: .userID)
+        case .modelState(let state):
+            try container.encode(MessageType.modelState, forKey: .type)
+            try container.encode(state, forKey: .state)
+        case .syncRequest(let from):
+            try container.encode(MessageType.syncRequest, forKey: .type)
+            try container.encode(from, forKey: .from)
+        }
+    }
 }
 
 /// 模型状态
-struct ModelState: Codable {
+struct CollaborationModelState: Codable {
     var transform: Transform
     var scale: SIMD3<Float>
-    var annotations: [Annotation]
+    var annotations: [CollaborationAnnotation]
     var selectedAtoms: Set<Int>
     var currentModel: String? // 当前模型名称
     var modelData: Data? // 新增：模型数据
 }
 
 /// 注释结构
-struct Annotation: Codable, Identifiable {
+struct CollaborationAnnotation: Codable, Identifiable {
     let id: UUID
     let position: SIMD3<Float>
     let text: String
@@ -59,7 +127,7 @@ class CollaborationManager: NSObject, ObservableObject {
     @Published var syncRequestFrom: String = ""
     
     /// 用于获取当前模型状态的闭包，由外部注入
-    var currentModelStateProvider: (() -> ModelState?)?
+    var currentModelStateProvider: (() -> CollaborationModelState?)?
     
     /// 新增：用于获取当前模型数据的闭包
     var currentModelDataProvider: (() -> Data?)?
@@ -133,7 +201,7 @@ class CollaborationManager: NSObject, ObservableObject {
         }
     }
     
-    func sendModelState(_ state: ModelState) {
+    func sendModelState(_ state: CollaborationModelState) {
         guard let session = session, !connectedPeers.isEmpty else { return }
         // 新增：确保所有 peer 都是 .connected 状态
         let allConnected = session.connectedPeers.count == connectedPeers.count

@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ChainID: Hashable {
+public struct ChainID: Hashable, Codable {
     public let rawValue: String
     
     public static let zero = ChainID(rawValue: "A")

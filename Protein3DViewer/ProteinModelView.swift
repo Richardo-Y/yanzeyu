@@ -7,6 +7,9 @@ struct ProteinModelView: View {
     //创建一个本地的视图模型ProteinViewModel，用于管理视图内的交互状态，如旋转、移动、缩放等操作状态。
     @StateObject private var viewModel = ProteinViewModel()
     
+    // 添加通知监听器
+    @State private var notificationObserver: NSObjectProtocol?
+    
     var body: some View {
         ZStack {
             // 背景
@@ -36,6 +39,30 @@ struct ProteinModelView: View {
         //.onAppear修饰符调用setupOnAppear方法，在视图出现时确保应用当前的显示设置，包括显示模式、化学键显示设置，以及重置模型位置以最佳显示。
         .onAppear {
             setupOnAppear()
+            setupNotificationObserver()
+        }
+        .onDisappear {
+            removeNotificationObserver()
+        }
+        .onChange(of: viewModel.isMoving) { _, _ in
+            if !viewModel.isMoving {
+                sendModelStateUpdate()
+            }
+        }
+        .onChange(of: viewModel.isRotating) { _, _ in
+            if !viewModel.isRotating {
+                sendModelStateUpdate()
+            }
+        }
+        .onChange(of: viewModel.isScaling) { _, _ in
+            if !viewModel.isScaling {
+                sendModelStateUpdate()
+            }
+        }
+        .onChange(of: viewModel.isChangingColor) { _, _ in
+            if !viewModel.isChangingColor {
+                sendModelStateUpdate()
+            }
         }
     }
     
@@ -893,6 +920,71 @@ struct ProteinModelView: View {
             // 更新用户界面反馈
             viewModel.lastAction = "已将所有原子的颜色修改为新颜色"
         }
+    }
+    
+    // 设置通知监听器
+    private func setupNotificationObserver() {
+        notificationObserver = NotificationCenter.default.addObserver(
+            forName: .modelStateReceived,
+            object: nil,
+            queue: .main
+        ) { notification in
+            guard let modelState = notification.userInfo?["modelState"] as? ProteinModelState else {
+                print("❌ 无法解析模型状态数据")
+                return
+            }
+            Task { @MainActor in
+                await self.handleModelStateUpdate(modelState)
+            }
+        }
+    }
+    
+    // 移除通知监听器
+    private func removeNotificationObserver() {
+        if let observer = notificationObserver {
+            NotificationCenter.default.removeObserver(observer)
+            notificationObserver = nil
+        }
+    }
+    
+    // 处理模型状态更新
+    private func handleModelStateUpdate(_ state: ProteinModelState) async {
+        print("📦 收到模型状态更新")
+        
+        guard let modelData = appModel.proteinModels[modelID] else {
+            print("❌ 无法获取模型数据")
+            return
+        }
+        
+        do {
+            // 更新模型状态
+            await modelData.proteinViewer.updateFromState(state)
+            
+            // 更新视图状态
+            viewModel.lastAction = "模型状态已同步"
+            
+        } catch {
+            print("❌ 更新模型状态失败: \(error.localizedDescription)")
+            viewModel.lastAction = "同步失败: \(error.localizedDescription)"
+        }
+    }
+    
+    // 发送模型状态更新
+    private func sendModelStateUpdate() {
+        guard let modelData = appModel.proteinModels[modelID] else {
+            print("❌ 无法获取模型数据")
+            return
+        }
+        
+        // 获取当前状态
+        let currentState = modelData.proteinViewer.getCurrentState()
+        
+        // 发送通知
+        NotificationCenter.default.post(
+            name: .modelStateReceived,
+            object: nil,
+            userInfo: ["modelState": currentState]
+        )
     }
 }
 
