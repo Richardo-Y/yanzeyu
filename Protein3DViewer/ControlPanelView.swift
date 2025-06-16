@@ -15,7 +15,7 @@ struct ControlPanelView: View {
             VStack(spacing: 24) {  // 增加整体间距
                 // 顶部标题区域
                 HStack {
-                    Text("蛋白质 3D 查看器")
+                    Text("Protein 3D Viewer")
                         .font(.system(size: 40, weight: .bold))  // 增大标题字号
                         .foregroundStyle(.primary)
                     
@@ -61,7 +61,7 @@ struct ControlPanelView: View {
                                 Button(action: {
                                     appModel.showCollaborationView = true
                                 }) {
-                                    Label("多人协作", systemImage: "person.2.fill")
+                                    Label("Collaboration", systemImage: "person.2.fill")
                                         .font(.system(size: 24))
                                         .padding(.vertical, 8)
                                         .padding(.horizontal, 16)
@@ -75,7 +75,7 @@ struct ControlPanelView: View {
                                     Button(action: {
                                         appModel.collaborationManager?.leaveSession()
                                     }) {
-                                        Label("离开协作", systemImage: "xmark.circle.fill")
+                                        Label("Leave Collaboration", systemImage: "xmark.circle.fill")
                                             .font(.system(size: 24))
                                             .padding(.vertical, 8)
                                             .padding(.horizontal, 16)
@@ -85,7 +85,7 @@ struct ControlPanelView: View {
                                 }
                             }
                             HStack {
-                                Button("打开 PDB 文件") {
+                                Button("Open PDB File") {
                                     appModel.showFileImporter = true
                                 }
                                 .buttonStyle(.borderedProminent)
@@ -97,7 +97,7 @@ struct ControlPanelView: View {
                                 Spacer()
 
                                 if appModel.activeProteinModelID != nil {
-                                    Button("刷新模型窗口") {
+                                    Button("Refresh Model Window") {
                                         // 关闭已存在的窗口
                                         dismissWindow(id: "proteinModel")
                                         // 打开新的窗口
@@ -127,12 +127,12 @@ struct ControlPanelView: View {
                 // 状态提示区域
                 VStack {
                     if appModel.activeProteinModelID == nil && !appModel.isLoadingModel {
-                        Text("请加载 PDB 文件以显示蛋白质模型")
+                        Text("Please load a PDB file to display the protein model")
                             .font(.system(size: 20))  // 增大提示文字
                             .foregroundColor(.secondary)
                             .frame(maxWidth: .infinity, alignment: .center)
                     } else if appModel.showSuccessMessage {
-                        Text("✅ 模型已加载，请在模型窗口中查看详细信息")
+                        Text("✅ Model loaded. Please check details in the model window.")
                             .font(.system(size: 20))  // 增大提示文字
                             .foregroundColor(.green)
                             .frame(maxWidth: .infinity, alignment: .center)
@@ -173,21 +173,21 @@ struct ControlPanelView: View {
                 }
             }
         }
-        .alert("错误", isPresented: $appModel.showError) {
-            Button("确定") {
+        .alert("Error", isPresented: $appModel.showError) {
+            Button("OK") {
                 appModel.showError = false
             }
         } message: {
-            Text(appModel.errorMessage ?? "未知错误")
+            Text(appModel.errorMessage ?? "Unknown error")
         }
-        // 自动弹出3D窗口
+        // Automatically open 3D window
         .onChange(of: appModel.shouldOpenModelWindow) { _, shouldOpen in
             if shouldOpen && appModel.activeProteinModelID != nil {
                 openWindow(id: "proteinModel")
                 appModel.shouldOpenModelWindow = false
             }
         }
-        // 协作视图
+        // Collaboration view
         .sheet(isPresented: $appModel.showCollaborationView) {
             CollaborationView()
         }

@@ -70,7 +70,7 @@ struct ProteinModelView: View {
                     )
             } else {
                 // 显示错误信息
-                Text("无法加载模型数据")
+                Text("Unable to load model data")
                     .foregroundColor(.red)
                     .padding()
                     .background(.regularMaterial)
@@ -190,9 +190,9 @@ struct ProteinModelView: View {
                 // 当前活动操作模式
                 if viewModel.isRotating || viewModel.isMoving || viewModel.isScaling || viewModel.isChangingColor {
                     Label(
-                        viewModel.isRotating ? "旋转模式" : 
-                         viewModel.isMoving ? "移动模式" : 
-                        viewModel.isScaling ? "缩放模式" : "颜色修改模式",
+                        viewModel.isRotating ? "Rotate Mode" : 
+                         viewModel.isMoving ? "Move Mode" : 
+                        viewModel.isScaling ? "Scale Mode" : "Color Change Mode",
                         systemImage: viewModel.isRotating ? "rotate.3d" : 
                                     viewModel.isMoving ? "hand.draw" : 
                                     viewModel.isScaling ? "plus.magnifyingglass" : "paintbrush"
@@ -208,7 +208,7 @@ struct ProteinModelView: View {
                 
                 // 测量模式标签
                 if appModel.isMeasuring {
-                    Label("测量模式", systemImage: "ruler")
+                    Label("Measurement Mode", systemImage: "ruler")
                         .font(.system(size: 14, weight: .medium))
                         .padding(8)
                         .background(
@@ -221,7 +221,7 @@ struct ProteinModelView: View {
                 // 测量距离标签
                 if let distance = appModel.measurementDistance {
                     Label(
-                        String(format: "%.2f Å", distance),
+                        String(format: "Distance: %.2f Å", distance),
                         systemImage: "ruler.fill"
                     )
                     .font(.system(size: 14, weight: .medium))
@@ -243,14 +243,14 @@ struct ProteinModelView: View {
         VStack(spacing: 20) {
             Spacer()
             
-            Text("模型控制")
+            Text("Model Controls")
                 .font(.headline)
                 .foregroundColor(.secondary)
                 .padding(.bottom, 10)
             
             ModelControlButton(
                 systemName: "rotate.3d",
-                label: "旋转模型",
+                label: "Rotate Model",
                 isActive: $viewModel.isRotating
             ) {
                 viewModel.toggleRotation()
@@ -258,7 +258,7 @@ struct ProteinModelView: View {
             
             ModelControlButton(
                 systemName: "hand.draw",
-                label: "移动模型",
+                label: "Move Model",
                 isActive: $viewModel.isMoving
             ) {
                 viewModel.toggleMoving()
@@ -266,7 +266,7 @@ struct ProteinModelView: View {
             
             ModelControlButton(
                 systemName: "plus.magnifyingglass",
-                label: "缩放模型",
+                label: "Scale Model",
                 isActive: $viewModel.isScaling
             ) {
                 viewModel.toggleScaling()
@@ -277,7 +277,7 @@ struct ProteinModelView: View {
             
             ModelControlButton(
                 systemName: "house",
-                label: "重置位置"
+                label: "Reset Position"
             ) {
                 resetModelPosition()
             }
@@ -322,7 +322,7 @@ struct ProteinModelView: View {
     // 显示模式选择部分
     private var displayModeSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("显示模式")
+            Text("Display Mode")
                 .font(.headline)
                 .foregroundColor(.secondary)
             
@@ -363,13 +363,13 @@ struct ProteinModelView: View {
     // 模型信息部分
     private var modelInfoSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("模型信息")
+            Text("Model Info")
                 .font(.headline)
                 .foregroundColor(.secondary)
             
             if let modelData = appModel.proteinModels[modelID] {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("蛋白质名称:")
+                    Text("Protein Name:")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     
@@ -377,16 +377,16 @@ struct ProteinModelView: View {
                         .font(.body)
                         .foregroundColor(.primary)
                     
-                    Text("原子数量: \(modelData.atomCount)")
+                    Text("Atom Count: \(modelData.atomCount)")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     
-                    Text("分子量: \(String(format: "%.1f", modelData.molecularWeight)) Da")
+                    Text("Molecular Weight: \(String(format: "%.1f", modelData.molecularWeight)) Da")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                     
                     if modelData.sequence != "未获取序列" {
-                        Text("氨基酸序列:")
+                        Text("Amino Acid Sequence:")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                             .padding(.top, 4)
@@ -398,7 +398,7 @@ struct ProteinModelView: View {
                     }
                 }
             } else {
-                Text("未加载模型数据")
+                Text("Model data not loaded")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
@@ -408,11 +408,11 @@ struct ProteinModelView: View {
     // 测量部分
     private var measurementSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("测量工具")
+            Text("Measurement Tool")
                 .font(.headline)
                 .foregroundColor(.secondary)
             
-            Button(appModel.isMeasuring ? "结束测量" : "开始测量") {
+            Button(appModel.isMeasuring ? "End Measurement" : "Start Measurement") {
                 appModel.toggleMeasuring()
             }
             .buttonStyle(.borderedProminent)
@@ -421,12 +421,12 @@ struct ProteinModelView: View {
             // 显示测量状态和距离
             if appModel.isMeasuring {
                 if let distance = appModel.measurementDistance {
-                    Text(String(format: "测量距离: %.2f Å", distance))
+                    Text(String(format: "Distance: %.2f Å", distance))
                         .font(.headline)
                         .foregroundColor(.blue)
                         .padding(.top, 4)
                 } else {
-                    Text("请点击两个原子进行测量")
+                    Text("Please select two atoms to measure")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                         .padding(.top, 4)
@@ -439,12 +439,12 @@ struct ProteinModelView: View {
     // 颜色修改部分
     private var colorChangeSection: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Text("修改颜色")
+            Text("Change Color")
                 .font(.headline)
                 .foregroundColor(.secondary)
             
             // 使用系统标准按钮样式确保更好的点击响应
-            Button(viewModel.isChangingColor ? "退出颜色修改" : "开始修改颜色") {
+            Button(viewModel.isChangingColor ? "Exit Color Mode" : "Start Color Mode") {
                 viewModel.toggleColorChange()
                 
                 // 额外确保选中状态被清除，因为我们已经在viewModel中处理了选中颜色
@@ -465,7 +465,7 @@ struct ProteinModelView: View {
                         .fill(.orange)
                         .frame(width: 10, height: 10)
                     
-                    Text("颜色修改模式已激活")
+                    Text("Color mode is active")
                         .font(.callout)
                         .foregroundColor(.orange)
                 }
@@ -474,7 +474,7 @@ struct ProteinModelView: View {
                 // 颜色选择区域
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text("请选择要应用的颜色:")
+                        Text("Select a color to apply:")
                             .font(.callout)
                             .foregroundColor(.primary)
                         
@@ -487,7 +487,7 @@ struct ProteinModelView: View {
                                 .shadow(color: Color(selectedColor).opacity(0.7), radius: 1)
                             
                             // 添加选中状态的文本指示
-                            Text("(已选择)")
+                            Text("(Selected)")
                                 .font(.caption)
                                 .foregroundColor(.green)
                                 .transition(.opacity)
@@ -497,7 +497,7 @@ struct ProteinModelView: View {
                     
                     // 颜色选择状态指示
                     if viewModel.selectedColor != nil {
-                        Text("点击任意原子应用此颜色")
+                        Text("Tap any atom to apply this color")
                             .font(.caption)
                             .foregroundColor(.blue)
                             .padding(.vertical, 2)
@@ -545,7 +545,7 @@ struct ProteinModelView: View {
                 // 当前选中的颜色和操作说明
                 if let selectedColor = viewModel.selectedColor {
                     HStack {
-                        Text("已选颜色:")
+                        Text("Selected Color:")
                             .font(.caption)
                         
                         Circle()
@@ -556,12 +556,12 @@ struct ProteinModelView: View {
                     }
                     .padding(.top, 5)
                     
-                    Text("请点击原子应用颜色")
+                    Text("Tap an atom to apply color")
                     .font(.caption)
                     .foregroundColor(.secondary)
                         .padding(.vertical, 2)
                 } else {
-                    Text("请先选择上方的颜色")
+                    Text("Please select a color above")
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .padding(.vertical, 2)
@@ -569,14 +569,14 @@ struct ProteinModelView: View {
                 
                 // 选中原子信息显示
                 if let selectedIndex = appModel.selectedAtomIndex {
-                    Text("已选中原子 \(selectedIndex)")
+                    Text("Selected atom \(selectedIndex)")
                         .font(.caption)
                         .foregroundColor(.primary)
                         .padding(.vertical, 2)
                 }
                 
                 // 快捷操作按钮 - 增大按钮尺寸
-                Button("应用到所有原子") {
+                Button("Apply to all atoms") {
                     applyColorToAll()
                 }
                 .buttonStyle(.borderedProminent)
@@ -585,7 +585,7 @@ struct ProteinModelView: View {
                 .padding(.top, 8)
                 .frame(maxWidth: .infinity)
             } else {
-                Text("点击上方按钮开始修改原子颜色")
+                Text("Tap the button above to start changing atom colors")
                     .font(.callout)
                     .foregroundColor(.secondary)
                 .padding(.vertical, 6)
@@ -905,13 +905,13 @@ extension ProteinViewer.DisplayMode: CaseIterable {
     var displayName: String {
         switch self {
         case .ballAndStick:
-            return "球棍模型"
+            return "Ball and Stick"
         case .spaceFilling:
-            return "空间填充"
+            return "Space Filling"
         case .proteinRibbon:
-            return "飘带模型"
+            return "Ribbon"
         case .proteinSurface:
-            return "表面模型"
+            return "Surface"
         }
     }
 }
