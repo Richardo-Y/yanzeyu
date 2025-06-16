@@ -22,20 +22,23 @@ struct ControlPanelView: View {
                     Spacer()
                     
                     // 添加显示/隐藏 UI 按钮
-                    Button(action: {
-                        appModel.showUI.toggle()
-                    }) {
-                        Image(systemName: appModel.showUI ? "eye.fill" : "eye.slash.fill")
-                            .font(.system(size: 28))  // 增大图标
-                            .foregroundStyle(.primary)
-                            .padding(12)  // 增加点击区域
-                            .background(
-                                Circle()
-                                    .fill(Color(.secondarySystemBackground))
-                                    .shadow(color: .black.opacity(0.1), radius: 5, x: 0, y: 2)
-                            )
+                    ZStack {
+                        Button(action: {
+                            appModel.showUI.toggle()
+                        }) {
+                            Image(systemName: appModel.showUI ? "eye.fill" : "eye.slash.fill")
+                                .font(.system(size: 28))  // 增大图标
+                                .foregroundStyle(.primary)
+                                .padding(12)  // 增加点击区域
+                                .background(
+                                    Circle()
+                                        .fill(Color(.secondarySystemBackground))
+                                        .shadow(color: .black.opacity(0.1), radius: 5, x: 0, y: 2)
+                                )
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                    .frame(width: 52, height: 52) // 固定按钮区域大小，防止布局跳动
                     
                     if appModel.isLoadingModel {
                         ProgressView()
@@ -97,7 +100,7 @@ struct ControlPanelView: View {
                                 Spacer()
 
                                 if appModel.activeProteinModelID != nil {
-                                    Button("Refresh Model Window") {
+                                    Button("Refresh Window") {
                                         // 关闭已存在的窗口
                                         dismissWindow(id: "proteinModel")
                                         // 打开新的窗口
@@ -123,34 +126,35 @@ struct ControlPanelView: View {
                 .scrollIndicators(.hidden)
                 
                 Spacer()
-                
-                // 状态提示区域
-                VStack {
-                    if appModel.activeProteinModelID == nil && !appModel.isLoadingModel {
-                        Text("Please load a PDB file to display the protein model")
-                            .font(.system(size: 20))  // 增大提示文字
-                            .foregroundColor(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                    } else if appModel.showSuccessMessage {
-                        Text("✅ Model loaded. Please check details in the model window.")
-                            .font(.system(size: 20))  // 增大提示文字
-                            .foregroundColor(.green)
-                            .frame(maxWidth: .infinity, alignment: .center)
-                            .opacity(appModel.showSuccessMessage ? 1 : 0)
-                            .animation(.easeOut(duration: 1.5), value: appModel.showSuccessMessage)
-                    }
-                }
-                .padding(24)  // 增加内边距
-                .frame(maxWidth: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: 24)  // 增大圆角
-                        .fill(Color(.secondarySystemBackground))
-                        .shadow(color: .black.opacity(0.08), radius: 15, x: 0, y: 5)
-                )
-                .padding(.horizontal)
-                .padding(.bottom, 24)  // 增加底部间距
             }
             .padding(.vertical, 16)
+
+            // 悬浮底部的提示区
+            VStack {
+                if appModel.activeProteinModelID == nil && !appModel.isLoadingModel {
+                    Text("Please load a PDB file to display the protein model")
+                        .font(.system(size: 20))
+                        .foregroundColor(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                } else if appModel.showSuccessMessage {
+                    Text("✅ Model loaded. Please check details in the model window.")
+                        .font(.system(size: 20))
+                        .foregroundColor(.green)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .opacity(appModel.showSuccessMessage ? 1 : 0)
+                        .animation(.easeOut(duration: 1.5), value: appModel.showSuccessMessage)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(Color(.secondarySystemBackground))
+                    .shadow(color: .black.opacity(0.08), radius: 15, x: 0, y: 5)
+            )
+            .padding(.horizontal)
+            .padding(.bottom, 24)
+            .frame(maxHeight: .infinity, alignment: .bottom) // 关键：始终在底部
         }
         .glassBackgroundEffect() // 应用玻璃效果到整个 ZStack
         // 文件导入器

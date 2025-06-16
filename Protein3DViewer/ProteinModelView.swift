@@ -18,17 +18,18 @@ struct ProteinModelView: View {
             
             // 状态标签
             statusLabelsView
+                .opacity(appModel.showUI ? 1 : 0)
         }
         //通过.ornament修饰符分别在场景右侧和左侧添加装饰物。
         .ornament(
-            visibility: .automatic,
+            visibility: appModel.showUI ? .automatic : .hidden,
             attachmentAnchor: .scene(.trailing)
         ) {
             modelControlsOrnament
         }
         // 添加左侧装饰物，包含模型显示控制和测量功能
         .ornament(
-            visibility: .automatic,
+            visibility: appModel.showUI ? .automatic : .hidden,
             attachmentAnchor: .scene(.leading)
         ) {
             displayControlsOrnament
