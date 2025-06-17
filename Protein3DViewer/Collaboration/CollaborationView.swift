@@ -3,27 +3,20 @@ import RealityKit
 
 struct CollaborationView: View {
     @EnvironmentObject var appModel: AppModel
-    @StateObject private var collaborationManager = CollaborationManager()
-    @StateObject private var spaceSynchronizer: SpaceSynchronizer
-    @StateObject private var userRepresentation: UserRepresentation
     
     @State private var showJoinAlert = false
     @State private var showHostAlert = false
     @State private var showExitConfirmation = false
-    
-    init() {
-        let manager = CollaborationManager()
-        _collaborationManager = StateObject(wrappedValue: manager)
-        _spaceSynchronizer = StateObject(wrappedValue: SpaceSynchronizer(collaborationManager: manager))
-        _userRepresentation = StateObject(wrappedValue: UserRepresentation(collaborationManager: manager))
-    }
+    @State private var isConnecting = false
+    @State private var showSyncRequest = false
+    @State private var syncRequestFrom = ""
     
     var body: some View {
         VStack {
             // 返回按钮
             HStack {
                 Button(action: {
-                    if collaborationManager.isConnected {
+                    if appModel.collaborationManager?.isConnected == true {
                         showExitConfirmation = true
                     } else {
                         appModel.showCollaborationView = false
@@ -38,72 +31,91 @@ struct CollaborationView: View {
             }
             // 状态显示
             statusView
-            
             // 控制按钮
             controlButtons
-            
             // 用户列表
             userListView
         }
         .padding()
+        .onAppear {
+            // 确保协作管理器被初始化
+            if appModel.collaborationManager == nil {
+                appModel.initializeCollaboration()
+            }
+        }
+        .onDisappear {
+            // 如果用户完全退出协作视图，清理协作组件
+            if !appModel.collaborationManager!.isConnected {
+                appModel.cleanupCollaboration()
+            }
+        }
         .alert("加入会话", isPresented: $showJoinAlert) {
             Button("确定") {
-                collaborationManager.joinSession()
+                isConnecting = true
+                appModel.collaborationManager?.joinSession()
             }
-            Button("取消", role: .cancel) {}
+            Button("取消", role: .cancel) {
+                isConnecting = false
+            }
         } message: {
             Text("正在搜索可用的协作会话...")
         }
-        
         .alert("创建会话", isPresented: $showHostAlert) {
             Button("确定") {
-                collaborationManager.startHosting()
+                isConnecting = true
+                appModel.collaborationManager?.startHosting()
             }
-            Button("取消", role: .cancel) {}
+            Button("取消", role: .cancel) {
+                isConnecting = false
+            }
         } message: {
             Text("将创建一个新的协作会话")
         }
-        
         .alert("退出协作", isPresented: $showExitConfirmation) {
             Button("仅退出界面") {
                 appModel.showCollaborationView = false
             }
-            
             Button("离开会话", role: .destructive) {
-                collaborationManager.leaveSession()
+                appModel.collaborationManager?.leaveSession()
                 appModel.showCollaborationView = false
             }
-            
             Button("取消", role: .cancel) {}
         }
-        
-        // 新增：同步请求确认对话框
-        .alert("同步请求", isPresented: $collaborationManager.showSyncRequest) {
+        // 同步请求确认对话框
+        .alert("同步请求", isPresented: $showSyncRequest) {
             Button("接受") {
-                if let peer = collaborationManager.connectedPeers.first {
-                    collaborationManager.handleSyncRequest(from: peer, accept: true)
+                if let peer = appModel.collaborationManager?.connectedPeers.first {
+                    appModel.collaborationManager?.handleSyncRequest(from: peer, accept: true)
                 }
             }
             Button("拒绝", role: .cancel) {
-                if let peer = collaborationManager.connectedPeers.first {
-                    collaborationManager.handleSyncRequest(from: peer, accept: false)
+                if let peer = appModel.collaborationManager?.connectedPeers.first {
+                    appModel.collaborationManager?.handleSyncRequest(from: peer, accept: false)
                 }
             }
         } message: {
-            Text("\(collaborationManager.syncRequestFrom) 请求同步当前模型")
+            Text("\(syncRequestFrom) 请求同步当前模型")
+        }
+        .onChange(of: appModel.collaborationManager?.showSyncRequest) { _, newValue in
+            if let newValue = newValue {
+                showSyncRequest = newValue
+            }
+        }
+        .onChange(of: appModel.collaborationManager?.syncRequestFrom) { _, newValue in
+            if let newValue = newValue {
+                syncRequestFrom = newValue
+            }
         }
     }
     
     // MARK: - Subviews
     private var statusView: some View {
         HStack {
-            Image(systemName: collaborationManager.isConnected ? "circle.fill" : "circle")
-                .foregroundColor(collaborationManager.isConnected ? .green : .red)
-            
-            Text(collaborationManager.isConnected ? "已连接" : "未连接")
-                .foregroundColor(collaborationManager.isConnected ? .green : .red)
-            
-            if let error = collaborationManager.errorMessage {
+            Image(systemName: appModel.collaborationManager?.isConnected == true ? "circle.fill" : "circle")
+                .foregroundColor(appModel.collaborationManager?.isConnected == true ? .green : .red)
+            Text(appModel.collaborationManager?.isConnected == true ? "已连接" : "未连接")
+                .foregroundColor(appModel.collaborationManager?.isConnected == true ? .green : .red)
+            if let error = appModel.collaborationManager?.errorMessage {
                 Text(error)
                     .foregroundColor(.red)
             }
@@ -117,25 +129,23 @@ struct CollaborationView: View {
             }) {
                 Label("创建会话", systemImage: "plus.circle")
             }
-            .disabled(collaborationManager.isHosting)
-            
+            .disabled(appModel.collaborationManager?.isHosting == true || isConnecting)
             Button(action: {
                 showJoinAlert = true
             }) {
                 Label("加入会话", systemImage: "person.2.circle")
             }
-            .disabled(collaborationManager.isConnected)
-            
+            .disabled(appModel.collaborationManager?.isConnected == true || isConnecting)
             Button(action: {
-                collaborationManager.leaveSession()
+                appModel.collaborationManager?.leaveSession()
+                isConnecting = false
             }) {
                 Label("离开会话", systemImage: "xmark.circle")
             }
-            .disabled(!collaborationManager.isConnected)
-            
-            if collaborationManager.isConnected && !collaborationManager.isHost {
+            .disabled(!(appModel.collaborationManager?.isConnected == true))
+            if appModel.collaborationManager?.isConnected == true && appModel.collaborationManager?.isHost == false {
                 Button(action: {
-                    collaborationManager.requestModelSync()
+                    appModel.collaborationManager?.requestModelSync()
                 }) {
                     Label("同步模型", systemImage: "arrow.triangle.2.circlepath")
                 }
@@ -145,16 +155,13 @@ struct CollaborationView: View {
     
     private var userListView: some View {
         List {
-            ForEach(Array(userRepresentation.connectedUsers.values), id: \.id) { user in
+            ForEach(appModel.userRepresentation?.connectedUsers.values.map { $0 } ?? [], id: \.id) { user in
                 HStack {
                     Circle()
                         .fill(.blue)
                         .frame(width: 10, height: 10)
-                    
                     Text(user.name)
-                    
                     Spacer()
-                    
                     Text("在线")
                         .foregroundColor(.green)
                 }
