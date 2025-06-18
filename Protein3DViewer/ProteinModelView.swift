@@ -333,32 +333,31 @@ struct ProteinModelView: View {
                     displayModeRow(mode)
                 }
             }
-            
-           
-            
-            
         }
     }
     
-    // 显示模式行
+    // 显示模式行 - 使用与Start Measurement相同的按钮样式
     private func displayModeRow(_ mode: ProteinViewer.DisplayMode) -> some View {
-        HStack {
-            Text(mode.displayName)
-                .foregroundColor(appModel.displayMode == mode ? .blue : .primary)
-                .font(.body)
-            Spacer()
-            if appModel.displayMode == mode {
-                Image(systemName: "checkmark")
-                    .foregroundColor(.blue)
-            }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
+        Button(action: {
             Task {
                 appModel.displayMode = mode
                 await appModel.updateDisplayMode(mode)
             }
+        }) {
+            HStack {
+                Text(mode.displayName)
+                    .font(.body)
+                
+                if appModel.displayMode == mode {
+                    Spacer()
+                    Image(systemName: "checkmark")
+                }
+            }
+            .frame(maxWidth: .infinity)
         }
+        .buttonStyle(.borderedProminent)
+        .tint(appModel.displayMode == mode ? .blue : .gray.opacity(0.7))
+        .padding(.vertical, 4)
     }
     
     // 模型信息部分
