@@ -345,18 +345,15 @@ struct ProteinModelView: View {
             }
         }) {
             HStack {
+                Spacer()
                 Text(mode.displayName)
                     .font(.body)
-                
-                if appModel.displayMode == mode {
-                    Spacer()
-                    Image(systemName: "checkmark")
-                }
+                Spacer()
             }
-            .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
-        .tint(appModel.displayMode == mode ? .blue : .gray.opacity(0.7))
+        // 选中时使用蓝色，未选中时使用系统默认颜色
+        .tint(appModel.displayMode == mode ? .blue : nil)
         .padding(.vertical, 4)
     }
     
