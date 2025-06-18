@@ -7,7 +7,12 @@
 
 import SwiftUI
 import RealityKit
+
+// 使用条件编译处理RealityKitContent模块导入
+#if canImport(RealityKitContent)
 import RealityKitContent
+#endif
+
 import UniformTypeIdentifiers
 
 struct ContentView: View {
