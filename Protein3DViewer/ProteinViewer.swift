@@ -574,41 +574,12 @@ class ProteinViewer: ObservableObject {
             atomsData.append(atomData)
         }
     }
-
-    // 新增：合并原子数据
-    func mergeAtoms(newAtoms: [AtomData]) {
-        let startIndex = atomsData.count
-        for (offset, atom) in newAtoms.enumerated() {
-            let atomData = AtomData(
-                element: atom.element,
-                position: atom.position,
-                index: startIndex + offset
-            )
-            atomsData.append(atomData)
-        }
-        print("合并原子数据完成，当前总原子数：\(atomsData.count)")
-    }
-
-    // 新增：重建RealityKit场景
-    func rebuildScene() async {
-        print("开始重建RealityKit场景...")
-        await createRealityKitModel(lowQualityMode: false) // 默认使用高质量模式重建
-        adjustModelForVisibility() // 重建后重新调整模型位置和大小
-        objectWillChange.send()
-        print("RealityKit场景重建完成。")
-    }
     
     private func createRealityKitModel(lowQualityMode: Bool) async {
         // 清空当前实体
         atomsEntity.children.removeAll()
         bondsEntity.children.removeAll()
         atomEntityMap.removeAll()
-
-        // 确保根实体存在
-        guard let rootEntity = rootEntity else {
-            print("错误：rootEntity 为 nil，无法创建 RealityKit 模型。")
-            return
-        }
         
         // 定义共享网格资源 - 为了提高性能，只为每种元素创建一个网格
         var meshResources: [String: MeshResource] = [:]

@@ -168,11 +168,7 @@ struct ControlPanelView: View {
                     let urls = try result.get()
                     if let url = urls.first {
                         print("选择了文件: \(url.lastPathComponent)")
-                        if appModel.fileImporterMode == .addToCurrent {
-                            await appModel.addPDBFileToCurrentModel(url: url)
-                        } else {
-                            await appModel.openPDBFile(url: url)
-                        }
+                        await appModel.openPDBFile(url: url)
                     }
                 } catch {
                     appModel.errorMessage = error.localizedDescription

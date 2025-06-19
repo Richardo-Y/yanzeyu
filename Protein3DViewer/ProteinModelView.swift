@@ -295,9 +295,14 @@ struct ProteinModelView: View {
     private var displayControlsOrnament: some View {
         VStack(spacing: 20) {
             // 新增：添加蛋白质分子按钮，位于显示模式上方
-            Button("添加蛋白质分子") {
-                appModel.fileImporterMode = .addToCurrent
-                appModel.showFileImporter = true
+            Button(action: {
+                showFileImporter = true
+            }) {
+                Label("添加蛋白质分子", systemImage: "plus.circle")
+                    .font(.title3)
+                    .padding(8)
+                    .background(Color.blue.opacity(0.1))
+                    .cornerRadius(8)
             }
             .buttonStyle(.plain)
             .padding(.bottom, 8)

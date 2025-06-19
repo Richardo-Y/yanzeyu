@@ -10,11 +10,6 @@ import RealityKit
 import UniformTypeIdentifiers
 import MultipeerConnectivity
 
-enum FileImporterMode {
-    case openNew
-    case addToCurrent
-}
-
 /// 模型标注
 struct ModelAnnotation: Codable, Identifiable {
     let id: UUID
@@ -57,7 +52,6 @@ class AppModel: ObservableObject {
     // 文件导入控制
     @Published var showFileImporter: Bool = false
     @Published var showError: Bool = false
-    @Published var fileImporterMode: FileImporterMode = .openNew
     
     // 协作相关状态
     @Published var collaborationManager: CollaborationManager?
@@ -71,15 +65,6 @@ class AppModel: ObservableObject {
     
     // 打开PDB文件
     func openPDBFile(url: URL) async {
-        await processPDBFile(url: url, isNewModel: true)
-    }
-
-    // 添加PDB文件到当前模型
-    func addPDBFileToCurrentModel(url: URL) async {
-        await processPDBFile(url: url, isNewModel: false)
-    }
-
-    private func processPDBFile(url: URL, isNewModel: Bool) async {
         do {
             // 检查是否在模拟器环境中
             #if targetEnvironment(simulator)
@@ -103,42 +88,15 @@ class AppModel: ObservableObject {
             let pdbData = try Data(contentsOf: url)
             print("[AppModel] 读取 PDB 文件数据，大小：\(pdbData.count) 字节")
             
-            let modelID: UUID
-            let proteinViewer: ProteinViewer
-            let modelData: ProteinModelData
-
-            if isNewModel {
-                modelID = UUID()
-                proteinViewer = ProteinViewer()
-                modelData = ProteinModelData(proteinViewer: proteinViewer)
-                modelData.pdbData = pdbData
-                proteinModels[modelID] = modelData
-            } else if let currentModelID = activeProteinModelID, let currentModelData = proteinModels[currentModelID] {
-                modelID = currentModelID
-                proteinViewer = currentModelData.proteinViewer
-                modelData = currentModelData
-                modelData.pdbData = pdbData // Update PDB data for current model
-            } else {
-                // Fallback to open new if no active model for 'add to current'
-                modelID = UUID()
-                proteinViewer = ProteinViewer()
-                modelData = ProteinModelData(proteinViewer: proteinViewer)
-                modelData.pdbData = pdbData
-                proteinModels[modelID] = modelData
-            }
+            // 创建新的ProteinViewer和模型ID
+            let newModelID = UUID()
+            let proteinViewer = ProteinViewer()
+            let modelData = ProteinModelData(proteinViewer: proteinViewer)
+            modelData.pdbData = pdbData  // 保存 PDB 数据
+            proteinModels[newModelID] = modelData
             
             // 异步加载模型
-            if isNewModel {
-                try await proteinViewer.loadPDBFile(from: url, lowQualityMode: lowQualityMode)
-            } else {
-                // 如果是添加到当前模型，则只解析PDB数据并合并原子
-                let pdbParser = PDBParser()
-                let pdbAtoms = try await pdbParser.parsePDBFile(url: url)
-                // 将 PDBParser.PDBAtom 转换为 ProteinViewer.AtomData
-                let viewerAtoms = pdbAtoms.map { ProteinViewer.AtomData(element: $0.element, position: [$0.x, $0.y, $0.z], index: 0) }
-                proteinViewer.mergeAtoms(newAtoms: viewerAtoms)
-                await proteinViewer.rebuildScene()
-            }
+            try await proteinViewer.loadPDBFile(from: url, lowQualityMode: lowQualityMode)
             
             // 更新蛋白质信息
             // 从PDB文件内容提取蛋白质名称，而非仅使用文件名
@@ -162,12 +120,10 @@ class AppModel: ObservableObject {
             )
             
             // 模型加载成功后，激活并打开窗口
-            activeProteinModelID = modelID
-
+            activeProteinModelID = newModelID
+            
             // 设置标志，表示应该自动打开模型窗口
-            if isNewModel {
-                shouldOpenModelWindow = true
-            }
+            shouldOpenModelWindow = true
             
             // 更新状态
             isLoadingModel = false
