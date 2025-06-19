@@ -1,6 +1,13 @@
 import Foundation
 import simd
 
+public struct PDBAtom {
+    public let element: String
+    public let x: Float
+    public let y: Float
+    public let z: Float
+}
+
 public actor PDBParser {
     // MARK: - Records
     
@@ -109,7 +116,27 @@ public actor PDBParser {
     public init() {}
     
     // MARK: - Parse file
-    
+
+    public func parsePDBFile(url: URL) throws -> [PDBAtom] {
+        let pdbData = try String(contentsOf: url, encoding: .utf8)
+        var atoms: [PDBAtom] = []
+        let lines = pdbData.split(separator: "\n").map({ String($0) })
+
+        for (index, line) in lines.enumerated() {
+            if line.starts(with: "ATOM") || line.starts(with: "HETATM") {
+                if let atomLine = parseAtomLine(line: line, lineNumber: index) {
+                    atoms.append(PDBAtom(
+                        element: atomLine.element.rawValue,
+                        x: atomLine.position.x,
+                        y: atomLine.position.y,
+                        z: atomLine.position.z
+                    ))
+                }
+            }
+        }
+        return atoms
+    }
+
     public func parsePDB(
         fileName: String,
         fileExtension: String,
@@ -346,4 +373,4 @@ public actor PDBParser {
             atomSecondaryStructure: model.atomSecondaryStructure
         )
     }
-} 
+}
