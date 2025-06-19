@@ -7,6 +7,8 @@ struct ProteinModelView: View {
     //创建一个本地的视图模型ProteinViewModel，用于管理视图内的交互状态，如旋转、移动、缩放等操作状态。
     @StateObject private var viewModel = ProteinViewModel()
     
+    @State private var showFileImporter: Bool = false
+    
     var body: some View {
         ZStack {
             // 背景
@@ -292,6 +294,36 @@ struct ProteinModelView: View {
     // 显示控制装饰物 
     private var displayControlsOrnament: some View {
         VStack(spacing: 20) {
+            // 新增：添加蛋白质分子按钮，位于显示模式上方
+            Button(action: {
+                showFileImporter = true
+            }) {
+                Label("添加蛋白质分子", systemImage: "plus.circle")
+                    .font(.title3)
+                    .padding(8)
+                    .background(Color.blue.opacity(0.1))
+                    .cornerRadius(8)
+            }
+            .buttonStyle(.plain)
+            .padding(.bottom, 8)
+            .fileImporter(
+                isPresented: $showFileImporter,
+                allowedContentTypes: [.init(filenameExtension: "pdb")!],
+                allowsMultipleSelection: false
+            ) { result in
+                Task {
+                    do {
+                        let urls = try result.get()
+                        if let url = urls.first {
+                            try await appModel.openPDBFile(url: url)
+                        }
+                    } catch {
+                        appModel.errorMessage = error.localizedDescription
+                        appModel.showError = true
+                    }
+                }
+            }
+
             // 显示模式选择
             displayModeSection
             
