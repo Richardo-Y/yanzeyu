@@ -6,6 +6,8 @@ struct ProteinModelView: View {
     @EnvironmentObject private var appModel: AppModel
     //创建一个本地的视图模型ProteinViewModel，用于管理视图内的交互状态，如旋转、移动、缩放等操作状态。
     @StateObject private var viewModel = ProteinViewModel()
+    // 新增：颜色说明盘的独立模式状态
+    @State private var legendMode: ProteinViewer.DisplayMode = .ballAndStick
     
     var body: some View {
         ZStack {
@@ -19,13 +21,19 @@ struct ProteinModelView: View {
             // 状态标签
             statusLabelsView
                 .opacity(appModel.showUI ? 1 : 0)
+            
+            // 新增：颜色说明面板
+            //ColorLegendPanel(displayMode: $appModel.displayMode)
         }
         //通过.ornament修饰符分别在场景右侧和左侧添加装饰物。
         .ornament(
             visibility: appModel.showUI ? .automatic : .hidden,
             attachmentAnchor: .scene(.trailing)
         ) {
-            modelControlsOrnament
+            HStack(spacing: 24) {
+                modelControlsOrnament
+                ColorLegendPanel(displayMode: $legendMode)
+            }
         }
         // 添加左侧装饰物，包含模型显示控制和测量功能
         .ornament(
@@ -995,8 +1003,6 @@ struct ModelControlButton: View {
     }
 }
 
-
-
 // 颜色选择按钮
 struct ColorButton: View {
     let color: Color
@@ -1125,6 +1131,88 @@ struct ColorButton: View {
         self.isSelected = isSelected
         self.onSelect = onSelect
         print("初始化颜色按钮: \(color), 选中状态: \(isSelected)")
+    }
+}
+
+// 新增：颜色说明面板
+struct ColorLegendPanel: View {
+    @Binding var displayMode: ProteinViewer.DisplayMode
+    
+    // 常见原子类型及颜色
+    let atomColorList: [(symbol: String, name: String, color: Color)] = [
+        ("O", "Oxygen", Color(red: 0.9, green: 0.2, blue: 0.2)),
+        ("C", "Carbon", Color(red: 0.5, green: 0.5, blue: 0.5)),
+        ("N", "Nitrogen", Color(red: 0.2, green: 0.2, blue: 0.8)),
+        ("H", "Hydrogen", Color(red: 0.9, green: 0.9, blue: 0.9)),
+        ("S", "Sulfur", Color(red: 0.9, green: 0.9, blue: 0.0)),
+        ("P", "Phosphorus", Color(red: 0.9, green: 0.5, blue: 0.0)),
+        ("F", "Fluorine", Color(red: 0.2, green: 0.9, blue: 0.2)),
+        ("Cl", "Chlorine", Color(red: 0.1, green: 0.9, blue: 0.1)),
+        ("I", "Iodine", Color(red: 0.5, green: 0.0, blue: 0.5)),
+        ("Fe", "Ferrum", Color(red: 0.7, green: 0.0, blue: 0.0)),
+        ("Na", "Natrium", Color(red: 0.6, green: 0.6, blue: 0.9)),
+        ("Ca", "Calcium", Color(red: 0.7, green: 0.7, blue: 0.7)),
+        ("Zn", "Zinc", Color(red: 0.5, green: 0.5, blue: 0.8)),
+        ("Cu", "Cuprum", Color(red: 0.8, green: 0.4, blue: 0.0)),
+        ("Mn", "Manganese", Color(red: 0.6, green: 0.0, blue: 0.6)),
+        ("Co", "Cobalt", Color(red: 0.0, green: 0.4, blue: 0.7)),
+        ("Ni", "Nickel", Color(red: 0.0, green: 0.6, blue: 0.6))
+    ]
+    // 常见残基类型及颜色（表面模式下只分5类）
+    let surfaceColorGroups: [(color: Color, label: String)] = [
+        (Color(white: 0.9, opacity: 0.8), "Hydrophobic (ALA, VAL, LEU, ILE, PRO, PHE, MET, TRP, GLY)"),
+        (Color(red: 0.1, green: 0.9, blue: 0.3, opacity: 0.8), "Polar (SER, THR, ASN, GLN, CYS, TYR)"),
+        (Color(red: 1.0, green: 0.1, blue: 0.1, opacity: 0.8), "Acidic (ASP, GLU)"),
+        (Color(red: 0.1, green: 0.3, blue: 1.0, opacity: 0.8), "Basic (LYS, ARG, HIS)"),
+        (Color(red: 0.8, green: 0.7, blue: 0.9, opacity: 0.75), "Other/Defualt")
+    ]
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Color Legend")
+                .font(.headline)
+                .foregroundColor(.secondary)
+            Picker("Model", selection: $displayMode) {
+                Text("Ball and Stick").tag(ProteinViewer.DisplayMode.ballAndStick)
+                Text("Space Filling").tag(ProteinViewer.DisplayMode.spaceFilling)
+                Text("Surface").tag(ProteinViewer.DisplayMode.proteinSurface)
+            }
+            .pickerStyle(SegmentedPickerStyle())
+            .padding(.bottom, 8)
+            Divider()
+            if displayMode == .ballAndStick || displayMode == .spaceFilling {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(atomColorList, id: \ .symbol) { item in
+                            HStack(spacing: 10) {
+                                Circle()
+                                    .fill(item.color)
+                                    .frame(width: 18, height: 18)
+                                Text("\(item.symbol) - \(item.name)")
+                                    .font(.body)
+                            }
+                        }
+                    }
+                }
+            } else if displayMode == .proteinSurface {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        ForEach(surfaceColorGroups, id: \ .label) { item in
+                            HStack(spacing: 10) {
+                                Circle()
+                                    .fill(item.color)
+                                    .frame(width: 18, height: 18)
+                                Text(item.label)
+                                    .font(.body)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer()
+        }
+        .padding(20)
+        .frame(width: 260)
+        .glassBackgroundEffect()
     }
 }
 
