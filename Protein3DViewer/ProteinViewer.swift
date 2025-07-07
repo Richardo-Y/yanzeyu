@@ -31,7 +31,6 @@ class ProteinViewer: ObservableObject {
         let position: SIMD3<Float>
         let index: Int
     }
-    
     struct Vertex {
         let position: SIMD3<Float>
         let normal: SIMD3<Float>
