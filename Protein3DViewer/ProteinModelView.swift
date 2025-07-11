@@ -179,7 +179,7 @@ struct ProteinModelView: View {
             // 操作提示标签
             if !viewModel.lastAction.isEmpty {
                 Text(viewModel.lastAction)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 24, weight: .medium))
                     .padding(10)
                     .background(
                         RoundedRectangle(cornerRadius: 12)
@@ -206,7 +206,7 @@ struct ProteinModelView: View {
                                     viewModel.isMoving ? "hand.draw" :
                                     viewModel.isScaling ? "plus.magnifyingglass" : "paintbrush"
                     )
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 24, weight: .medium))
                         .padding(8)
                     .background(
                         RoundedRectangle(cornerRadius: 12)
@@ -218,7 +218,7 @@ struct ProteinModelView: View {
                 // 测量模式标签
                 if appModel.isMeasuring {
                     Label("Measurement Mode", systemImage: "ruler")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 24, weight: .medium))
                         .padding(8)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
@@ -233,7 +233,7 @@ struct ProteinModelView: View {
                         String(format: "Distance: %.2f Å", distance),
                         systemImage: "ruler.fill"
                     )
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 24, weight: .medium))
                         .padding(8)
                     .background(
                         RoundedRectangle(cornerRadius: 12)
@@ -253,7 +253,7 @@ struct ProteinModelView: View {
             Spacer()
             
             Text("Model Controls")
-                .font(.headline)
+                .font(.largeTitle)
                 .foregroundColor(.secondary)
                 .padding(.bottom, 10)
             
@@ -355,7 +355,7 @@ struct ProteinModelView: View {
             HStack {
                 Spacer()
                 Text(mode.displayName)
-                    .font(.body)
+                    .font(.title)
                 Spacer()
             }
         }
@@ -369,42 +369,42 @@ struct ProteinModelView: View {
     private var modelInfoSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Model Info")
-                .font(.headline)
+                .font(.largeTitle)
                 .foregroundColor(.secondary)
             
             if let modelData = appModel.proteinModels[modelID] {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Protein Name:")
-                        .font(.subheadline)
+                        .font(.title3)
                         .foregroundColor(.secondary)
                     
                     Text(modelData.name)
-                        .font(.body)
+                        .font(.title)
                         .foregroundColor(.primary)
                     
                     Text("Atom Count: \(modelData.atomCount)")
-                        .font(.subheadline)
+                        .font(.title3)
                         .foregroundColor(.secondary)
                     
                     Text("Molecular Weight: \(String(format: "%.1f", modelData.molecularWeight)) Da")
-                        .font(.subheadline)
+                        .font(.title3)
                         .foregroundColor(.secondary)
                     
                     if modelData.sequence != "未获取序列" {
                         Text("Amino Acid Sequence:")
-                            .font(.subheadline)
+                            .font(.title3)
                             .foregroundColor(.secondary)
                             .padding(.top, 4)
                         
                         Text(modelData.sequence)
-                            .font(.caption)
+                            .font(.body)
                             .foregroundColor(.secondary)
                             .lineLimit(3)
                     }
                 }
             } else {
                 Text("Model data not loaded")
-                    .font(.subheadline)
+                    .font(.title3)
                     .foregroundColor(.secondary)
             }
         }
@@ -432,7 +432,7 @@ struct ProteinModelView: View {
                         .padding(.top, 4)
                 } else {
                     Text("Please select two atoms to measure")
-                        .font(.subheadline)
+                        .font(.body)
                         .foregroundColor(.secondary)
                         .padding(.top, 4)
                 }
@@ -445,7 +445,7 @@ struct ProteinModelView: View {
     private var colorChangeSection: some View {
         VStack(alignment: .leading, spacing: 15) {
             Text("Change Color")
-                .font(.headline)
+                .font(.largeTitle)
                 .foregroundColor(.secondary)
             
             // 使用系统标准按钮样式确保更好的点击响应
@@ -471,7 +471,7 @@ struct ProteinModelView: View {
                         .frame(width: 10, height: 10)
                     
                     Text("Color mode is active")
-                        .font(.callout)
+                        .font(.body)
                         .foregroundColor(.orange)
                 }
                 .padding(.bottom, 10)
@@ -480,7 +480,7 @@ struct ProteinModelView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text("Select a color to apply:")
-                            .font(.callout)
+                            .font(.body)
                             .foregroundColor(.primary)
                         
                         // 添加当前选中的颜色显示
@@ -503,7 +503,7 @@ struct ProteinModelView: View {
                     // 颜色选择状态指示
                     if viewModel.selectedColor != nil {
                         Text("Tap any atom to apply this color")
-                            .font(.caption)
+                            .font(.body)
                             .foregroundColor(.blue)
                             .padding(.vertical, 2)
                             .padding(.horizontal, 5)
@@ -551,7 +551,7 @@ struct ProteinModelView: View {
                 if let selectedColor = viewModel.selectedColor {
                     HStack {
                         Text("Selected Color:")
-                            .font(.caption)
+                            .font(.body)
                         
                         Circle()
                             .fill(selectedColor)
@@ -562,12 +562,12 @@ struct ProteinModelView: View {
                     .padding(.top, 5)
                     
                     Text("Tap an atom to apply color")
-                    .font(.caption)
+                    .font(.body)
                     .foregroundColor(.secondary)
                         .padding(.vertical, 2)
                 } else {
                     Text("Please select a color above")
-                        .font(.caption)
+                        .font(.body)
                         .foregroundColor(.secondary)
                         .padding(.vertical, 2)
                 }
@@ -575,7 +575,7 @@ struct ProteinModelView: View {
                 // 选中原子信息显示
                 if let selectedIndex = appModel.selectedAtomIndex {
                     Text("Selected atom \(selectedIndex)")
-                        .font(.caption)
+                        .font(.body)
                         .foregroundColor(.primary)
                         .padding(.vertical, 2)
                 }
@@ -946,12 +946,12 @@ struct ModelControlButton: View {
         VStack(spacing: 8) {
             // 图标
                 Image(systemName: systemName)
-                .font(.system(size: 22, weight: .semibold))
+                .font(.system(size: 34, weight: .semibold))
                 .foregroundColor(isActiveValue ? .white : .primary)
                 
             // 标签文本
                 Text(label)
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: 24, weight: .medium))
                 .foregroundColor(isActiveValue ? .white : .primary)
         }
         .frame(width: 80, height: 80)
@@ -1188,7 +1188,7 @@ struct ColorLegendPanel: View {
                                     .fill(item.color)
                                     .frame(width: 18, height: 18)
                                 Text("\(item.symbol) - \(item.name)")
-                                    .font(.body)
+                                    .font(.title)
                             }
                         }
                     }
@@ -1202,7 +1202,7 @@ struct ColorLegendPanel: View {
                                     .fill(item.color)
                                     .frame(width: 18, height: 18)
                                 Text(item.label)
-                                    .font(.body)
+                                    .font(.title)
                             }
                         }
                     }

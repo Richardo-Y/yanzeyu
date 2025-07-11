@@ -16,7 +16,7 @@ struct ControlPanelView: View {
                 // 顶部标题区域
                 HStack {
                     Text("Protein 3D Viewer")
-                        .font(.system(size: 40, weight: .bold))  // 增大标题字号
+                        .font(.system(size: 54, weight: .bold))  // 增大标题字号
                         .foregroundStyle(.primary)
                     
                     Spacer()
@@ -27,7 +27,7 @@ struct ControlPanelView: View {
                             appModel.showUI.toggle()
                         }) {
                             Image(systemName: appModel.showUI ? "eye.fill" : "eye.slash.fill")
-                                .font(.system(size: 28))  // 增大图标
+                                .font(.system(size: 42))  // 增大图标
                                 .foregroundStyle(.primary)
                                 .padding(12)  // 增加点击区域
                                 .background(
@@ -133,12 +133,12 @@ struct ControlPanelView: View {
             VStack {
                 if appModel.activeProteinModelID == nil && !appModel.isLoadingModel {
                     Text("Please load a PDB file to display the protein model")
-                        .font(.system(size: 20))
+                        .font(.system(size: 34))
                         .foregroundColor(.secondary)
                         .frame(maxWidth: .infinity, alignment: .center)
                 } else if appModel.showSuccessMessage {
                     Text("✅ Model loaded. Please check details in the model window.")
-                        .font(.system(size: 20))
+                        .font(.system(size: 34))
                         .foregroundColor(.green)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .opacity(appModel.showSuccessMessage ? 1 : 0)
@@ -156,7 +156,7 @@ struct ControlPanelView: View {
             .padding(.bottom, 24)
             .frame(maxHeight: .infinity, alignment: .bottom) // 关键：始终在底部
         }
-        .glassBackgroundEffect() // 应用玻璃效果到整个 ZStack
+        .glassBackgroundEffect()// 应用玻璃效果到整个 ZStack
         // 文件导入器
         .fileImporter(
             isPresented: $appModel.showFileImporter,
