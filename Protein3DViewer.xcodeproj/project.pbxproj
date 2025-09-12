@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		2BA367C12E1F85DF003EEA44 /* RealityKitContent in Frameworks */ = {isa = PBXBuildFile; productRef = 2BA367C02E1F85DF003EEA44 /* RealityKitContent */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		9D2859792DAFC9D40072F262 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -18,7 +22,6 @@
 
 /* Begin PBXFileReference section */
 		9D28595A2DAFC9D20072F262 /* Protein3DViewer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Protein3DViewer.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		9D28595E2DAFC9D20072F262 /* RealityKitContent */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = RealityKitContent; sourceTree = "<group>"; };
 		9D2859782DAFC9D40072F262 /* Protein3DViewerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Protein3DViewerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -53,6 +56,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2BA367C12E1F85DF003EEA44 /* RealityKitContent in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -66,12 +70,19 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		2BA367BF2E1F85DF003EEA44 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		9D2859512DAFC9D20072F262 = {
 			isa = PBXGroup;
 			children = (
 				9D28595C2DAFC9D20072F262 /* Protein3DViewer */,
-				9D28595D2DAFC9D20072F262 /* Packages */,
 				9D28597B2DAFC9D40072F262 /* Protein3DViewerTests */,
+				2BA367BF2E1F85DF003EEA44 /* Frameworks */,
 				9D28595B2DAFC9D20072F262 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -83,14 +94,6 @@
 				9D2859782DAFC9D40072F262 /* Protein3DViewerTests.xctest */,
 			);
 			name = Products;
-			sourceTree = "<group>";
-		};
-		9D28595D2DAFC9D20072F262 /* Packages */ = {
-			isa = PBXGroup;
-			children = (
-				9D28595E2DAFC9D20072F262 /* RealityKitContent */,
-			);
-			path = Packages;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -113,6 +116,7 @@
 			);
 			name = Protein3DViewer;
 			packageProductDependencies = (
+				2BA367C02E1F85DF003EEA44 /* RealityKitContent */,
 			);
 			productName = Protein3DViewer;
 			productReference = 9D28595A2DAFC9D20072F262 /* Protein3DViewer.app */;
@@ -169,6 +173,9 @@
 			);
 			mainGroup = 9D2859512DAFC9D20072F262;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				2BA3677F2E1F84EF003EEA44 /* XCLocalSwiftPackageReference "RealityKitContent" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9D28595B2DAFC9D20072F262 /* Products */;
 			projectDirPath = "";
@@ -228,10 +235,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=xros*]" = "iPhone Distribution";
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Protein3DViewer/Preview Content\"";
-				DEVELOPMENT_TEAM = C4Q2645LZ4;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=xros*]" = 9F3FTV77W9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "$(TARGET_NAME)/Info.plist";
@@ -240,8 +251,10 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.moleculeviewer.Protein3DViewer;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moleculeviewer.VisionMol;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=xros*]" = profile;
 				SUPPORTED_PLATFORMS = "xros xrsimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = "$(TARGET_NAME)/ShaderTypes.h";
@@ -255,10 +268,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=xros*]" = "iPhone Distribution";
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"Protein3DViewer/Preview Content\"";
-				DEVELOPMENT_TEAM = C4Q2645LZ4;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=xros*]" = 9F3FTV77W9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "$(TARGET_NAME)/Info.plist";
@@ -267,8 +284,10 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.moleculeviewer.Protein3DViewer;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moleculeviewer.VisionMol;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=xros*]" = profile;
 				SUPPORTED_PLATFORMS = "xros xrsimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = "$(TARGET_NAME)/ShaderTypes.h";
@@ -402,7 +421,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 664S3PM33X;
+				DEVELOPMENT_TEAM = 9F3FTV77W9;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.moleculeviewer.Protein3DViewerTests;
@@ -422,7 +441,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 664S3PM33X;
+				DEVELOPMENT_TEAM = 9F3FTV77W9;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.moleculeviewer.Protein3DViewerTests;
@@ -467,6 +486,21 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		2BA3677F2E1F84EF003EEA44 /* XCLocalSwiftPackageReference "RealityKitContent" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = RealityKitContent;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		2BA367C02E1F85DF003EEA44 /* RealityKitContent */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2BA3677F2E1F84EF003EEA44 /* XCLocalSwiftPackageReference "RealityKitContent" */;
+			productName = RealityKitContent;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 9D2859522DAFC9D20072F262 /* Project object */;
 }
