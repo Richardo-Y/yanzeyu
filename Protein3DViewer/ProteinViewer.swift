@@ -31,7 +31,6 @@ class ProteinViewer: ObservableObject {
         let position: SIMD3<Float>
         let index: Int
     }
-    
     struct Vertex {
         let position: SIMD3<Float>
         let normal: SIMD3<Float>
@@ -1632,8 +1631,8 @@ class ProteinViewer: ObservableObject {
         print("原子实体获取成功")
         
         // 3. 计算位置和距离
-        let start = atom1.position
-        let end = atom2.position
+        let start = atom1.position(relativeTo: rootEntity)
+        let end = atom2.position(relativeTo: rootEntity)
         let midpoint = (start + end) / 2
         let direction = normalize(end - start)
         let distance = length(end - start)
@@ -1651,7 +1650,7 @@ class ProteinViewer: ObservableObject {
         print("开始创建测量线元素")
         
         // 创建一个超大尺寸的线条，确保可见
-        let lineRadius: Float = 0.05 // 使用绝对值而非相对值
+        let lineRadius: Float = 0.015 // 使用绝对值而非相对值
         let line = ModelEntity(mesh: .generateCylinder(height: distance, radius: lineRadius))
         line.position = midpoint
         print("主线创建成功，位置=\(midpoint)，半径=\(lineRadius)，高度=\(distance)")
@@ -1709,9 +1708,8 @@ class ProteinViewer: ObservableObject {
         let textEntity = ModelEntity(mesh: textMesh)
         textEntity.position = labelPos
         
-        // 使用黄色材质，更容易看见
         let textMaterial = SimpleMaterial(
-            color: .yellow,
+            color: .black,
             roughness: 0.0,
             isMetallic: false
         )

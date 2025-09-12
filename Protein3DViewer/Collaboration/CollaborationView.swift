@@ -22,7 +22,7 @@ struct CollaborationView: View {
                         appModel.showCollaborationView = false
                     }
                 }) {
-                    Label("返回", systemImage: "chevron.left")
+                    Label("Back", systemImage: "chevron.left")
                         .font(.system(size: 20, weight: .medium))
                 }
                 .buttonStyle(.bordered)
@@ -49,52 +49,52 @@ struct CollaborationView: View {
                 appModel.cleanupCollaboration()
             }
         }
-        .alert("加入会话", isPresented: $showJoinAlert) {
-            Button("确定") {
+        .alert("Join Collaboration", isPresented: $showJoinAlert) {
+            Button("Confirm") {
                 isConnecting = true
                 appModel.collaborationManager?.joinSession()
             }
-            Button("取消", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 isConnecting = false
             }
         } message: {
-            Text("正在搜索可用的协作会话...")
+            Text("Searching for available collaboration...")
         }
-        .alert("创建会话", isPresented: $showHostAlert) {
-            Button("确定") {
+        .alert("Create Collaboration", isPresented: $showHostAlert) {
+            Button("Confirm") {
                 isConnecting = true
                 appModel.collaborationManager?.startHosting()
             }
-            Button("取消", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 isConnecting = false
             }
         } message: {
-            Text("将创建一个新的协作会话")
+            Text("New collaboration will create")
         }
-        .alert("退出协作", isPresented: $showExitConfirmation) {
-            Button("仅退出界面") {
+        .alert("Exit collaboration", isPresented: $showExitConfirmation) {
+            Button("Exit interface") {
                 appModel.showCollaborationView = false
             }
-            Button("离开会话", role: .destructive) {
+            Button("Exit collaboration", role: .destructive) {
                 appModel.collaborationManager?.leaveSession()
                 appModel.showCollaborationView = false
             }
-            Button("取消", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         }
         // 同步请求确认对话框
-        .alert("同步请求", isPresented: $showSyncRequest) {
-            Button("接受") {
+        .alert("Synchronous Request", isPresented: $showSyncRequest) {
+            Button("Accept") {
                 if let peer = appModel.collaborationManager?.connectedPeers.first {
                     appModel.collaborationManager?.handleSyncRequest(from: peer, accept: true)
                 }
             }
-            Button("拒绝", role: .cancel) {
+            Button("Refuse", role: .cancel) {
                 if let peer = appModel.collaborationManager?.connectedPeers.first {
                     appModel.collaborationManager?.handleSyncRequest(from: peer, accept: false)
                 }
             }
         } message: {
-            Text("\(syncRequestFrom) 请求同步当前模型")
+            Text("\(syncRequestFrom) Request to synchronize the current model")
         }
         .onChange(of: appModel.collaborationManager?.showSyncRequest) { _, newValue in
             if let newValue = newValue {
@@ -113,7 +113,7 @@ struct CollaborationView: View {
         HStack {
             Image(systemName: appModel.collaborationManager?.isConnected == true ? "circle.fill" : "circle")
                 .foregroundColor(appModel.collaborationManager?.isConnected == true ? .green : .red)
-            Text(appModel.collaborationManager?.isConnected == true ? "已连接" : "未连接")
+            Text(appModel.collaborationManager?.isConnected == true ? "Connected" : "NOT Connected")
                 .foregroundColor(appModel.collaborationManager?.isConnected == true ? .green : .red)
             if let error = appModel.collaborationManager?.errorMessage {
                 Text(error)
@@ -127,27 +127,27 @@ struct CollaborationView: View {
             Button(action: {
                 showHostAlert = true
             }) {
-                Label("创建会话", systemImage: "plus.circle")
+                Label("Create Collaboration", systemImage: "plus.circle")
             }
             .disabled(appModel.collaborationManager?.isHosting == true || isConnecting)
             Button(action: {
                 showJoinAlert = true
             }) {
-                Label("加入会话", systemImage: "person.2.circle")
+                Label("Join Collaboration", systemImage: "person.2.circle")
             }
             .disabled(appModel.collaborationManager?.isConnected == true || isConnecting)
             Button(action: {
                 appModel.collaborationManager?.leaveSession()
                 isConnecting = false
             }) {
-                Label("离开会话", systemImage: "xmark.circle")
+                Label("Exit Collaboration", systemImage: "xmark.circle")
             }
             .disabled(!(appModel.collaborationManager?.isConnected == true))
             if appModel.collaborationManager?.isConnected == true && appModel.collaborationManager?.isHost == false {
                 Button(action: {
                     appModel.collaborationManager?.requestModelSync()
                 }) {
-                    Label("同步模型", systemImage: "arrow.triangle.2.circlepath")
+                    Label("synchronize model", systemImage: "arrow.triangle.2.circlepath")
                 }
             }
         }
@@ -162,7 +162,7 @@ struct CollaborationView: View {
                         .frame(width: 10, height: 10)
                     Text(user.name)
                     Spacer()
-                    Text("在线")
+                    Text("Online")
                         .foregroundColor(.green)
                 }
             }

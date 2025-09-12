@@ -99,8 +99,9 @@ class AppModel: ObservableObject {
             try await proteinViewer.loadPDBFile(from: url, lowQualityMode: lowQualityMode)
             
             // 更新蛋白质信息
-            // 从PDB文件内容提取蛋白质名称，而非仅使用文件名
-            let proteinName = extractProteinName(from: url)
+            // 只取文件名的前四个字符作为蛋白质名称
+            let fileName = url.deletingPathExtension().lastPathComponent
+            let proteinName = String(fileName.prefix(4))
             
             // 从ProteinViewer获取原子数量
             let atomCount = proteinViewer.getAtomsData().count

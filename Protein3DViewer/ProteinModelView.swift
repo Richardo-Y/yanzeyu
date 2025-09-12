@@ -6,6 +6,8 @@ struct ProteinModelView: View {
     @EnvironmentObject private var appModel: AppModel
     //创建一个本地的视图模型ProteinViewModel，用于管理视图内的交互状态，如旋转、移动、缩放等操作状态。
     @StateObject private var viewModel = ProteinViewModel()
+    // 新增：颜色说明盘的独立模式状态
+    @State private var legendMode: ProteinViewer.DisplayMode = .ballAndStick
     
     var body: some View {
         ZStack {
@@ -19,13 +21,19 @@ struct ProteinModelView: View {
             // 状态标签
             statusLabelsView
                 .opacity(appModel.showUI ? 1 : 0)
+            
+            // 新增：颜色说明面板
+            //ColorLegendPanel(displayMode: $appModel.displayMode)
         }
         //通过.ornament修饰符分别在场景右侧和左侧添加装饰物。
         .ornament(
             visibility: appModel.showUI ? .automatic : .hidden,
             attachmentAnchor: .scene(.trailing)
         ) {
-            modelControlsOrnament
+            HStack(spacing: 24) {
+                modelControlsOrnament
+                ColorLegendPanel(displayMode: $legendMode)
+            }
         }
         // 添加左侧装饰物，包含模型显示控制和测量功能
         .ornament(
@@ -111,7 +119,7 @@ struct ProteinModelView: View {
                 }
             }
         } update: { content in
-            // 更新视图内容 
+            // 更新视图内容
             if let rootEntity = modelData.proteinViewer.getScene() {
                 print("RealityView更新：当前rootEntity位置\(rootEntity.position), 缩放\(rootEntity.scale)")
             }
@@ -171,7 +179,7 @@ struct ProteinModelView: View {
             // 操作提示标签
             if !viewModel.lastAction.isEmpty {
                 Text(viewModel.lastAction)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 24, weight: .medium))
                     .padding(10)
                     .background(
                         RoundedRectangle(cornerRadius: 12)
@@ -191,14 +199,14 @@ struct ProteinModelView: View {
                 // 当前活动操作模式
                 if viewModel.isRotating || viewModel.isMoving || viewModel.isScaling || viewModel.isChangingColor {
                     Label(
-                        viewModel.isRotating ? "Rotate Mode" : 
-                         viewModel.isMoving ? "Move Mode" : 
+                        viewModel.isRotating ? "Rotate Mode" :
+                         viewModel.isMoving ? "Move Mode" :
                         viewModel.isScaling ? "Scale Mode" : "Color Change Mode",
-                        systemImage: viewModel.isRotating ? "rotate.3d" : 
-                                    viewModel.isMoving ? "hand.draw" : 
+                        systemImage: viewModel.isRotating ? "rotate.3d" :
+                                    viewModel.isMoving ? "hand.draw" :
                                     viewModel.isScaling ? "plus.magnifyingglass" : "paintbrush"
                     )
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 24, weight: .medium))
                         .padding(8)
                     .background(
                         RoundedRectangle(cornerRadius: 12)
@@ -210,7 +218,7 @@ struct ProteinModelView: View {
                 // 测量模式标签
                 if appModel.isMeasuring {
                     Label("Measurement Mode", systemImage: "ruler")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 24, weight: .medium))
                         .padding(8)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
@@ -225,7 +233,7 @@ struct ProteinModelView: View {
                         String(format: "Distance: %.2f Å", distance),
                         systemImage: "ruler.fill"
                     )
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 24, weight: .medium))
                         .padding(8)
                     .background(
                         RoundedRectangle(cornerRadius: 12)
@@ -245,7 +253,7 @@ struct ProteinModelView: View {
             Spacer()
             
             Text("Model Controls")
-                .font(.headline)
+                .font(.largeTitle)
                 .foregroundColor(.secondary)
                 .padding(.bottom, 10)
             
@@ -289,7 +297,7 @@ struct ProteinModelView: View {
         .glassBackgroundEffect()
     }
     
-    // 显示控制装饰物 
+    // 显示控制装饰物
     private var displayControlsOrnament: some View {
         VStack(spacing: 20) {
             // 显示模式选择
@@ -333,74 +341,70 @@ struct ProteinModelView: View {
                     displayModeRow(mode)
                 }
             }
-            
-           
-            
-            
         }
     }
     
-    // 显示模式行
+    // 显示模式行 - 使用与Start Measurement相同的按钮样式
     private func displayModeRow(_ mode: ProteinViewer.DisplayMode) -> some View {
-        HStack {
-            Text(mode.displayName)
-                .foregroundColor(appModel.displayMode == mode ? .blue : .primary)
-                .font(.body)
-            Spacer()
-            if appModel.displayMode == mode {
-                Image(systemName: "checkmark")
-                    .foregroundColor(.blue)
-            }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
+        Button(action: {
             Task {
                 appModel.displayMode = mode
                 await appModel.updateDisplayMode(mode)
             }
+        }) {
+            HStack {
+                Spacer()
+                Text(mode.displayName)
+                    .font(.title)
+                Spacer()
+            }
         }
+        .buttonStyle(.borderedProminent)
+        // 选中时使用蓝色，未选中时使用系统默认颜色
+        .tint(appModel.displayMode == mode ? .blue : nil)
+        .padding(.vertical, 4)
     }
     
     // 模型信息部分
     private var modelInfoSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Model Info")
-                .font(.headline)
+                .font(.largeTitle)
                 .foregroundColor(.secondary)
             
             if let modelData = appModel.proteinModels[modelID] {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Protein Name:")
-                        .font(.subheadline)
+                        .font(.title3)
                         .foregroundColor(.secondary)
                     
                     Text(modelData.name)
-                        .font(.body)
+                        .font(.title)
                         .foregroundColor(.primary)
                     
                     Text("Atom Count: \(modelData.atomCount)")
-                        .font(.subheadline)
+                        .font(.title3)
                         .foregroundColor(.secondary)
                     
                     Text("Molecular Weight: \(String(format: "%.1f", modelData.molecularWeight)) Da")
-                        .font(.subheadline)
+                        .font(.title3)
                         .foregroundColor(.secondary)
                     
                     if modelData.sequence != "未获取序列" {
                         Text("Amino Acid Sequence:")
-                            .font(.subheadline)
+                            .font(.title3)
                             .foregroundColor(.secondary)
                             .padding(.top, 4)
                         
                         Text(modelData.sequence)
-                            .font(.caption)
+                            .font(.body)
                             .foregroundColor(.secondary)
                             .lineLimit(3)
                     }
                 }
             } else {
                 Text("Model data not loaded")
-                    .font(.subheadline)
+                    .font(.title3)
                     .foregroundColor(.secondary)
             }
         }
@@ -428,7 +432,7 @@ struct ProteinModelView: View {
                         .padding(.top, 4)
                 } else {
                     Text("Please select two atoms to measure")
-                        .font(.subheadline)
+                        .font(.body)
                         .foregroundColor(.secondary)
                         .padding(.top, 4)
                 }
@@ -441,7 +445,7 @@ struct ProteinModelView: View {
     private var colorChangeSection: some View {
         VStack(alignment: .leading, spacing: 15) {
             Text("Change Color")
-                .font(.headline)
+                .font(.largeTitle)
                 .foregroundColor(.secondary)
             
             // 使用系统标准按钮样式确保更好的点击响应
@@ -467,7 +471,7 @@ struct ProteinModelView: View {
                         .frame(width: 10, height: 10)
                     
                     Text("Color mode is active")
-                        .font(.callout)
+                        .font(.body)
                         .foregroundColor(.orange)
                 }
                 .padding(.bottom, 10)
@@ -476,7 +480,7 @@ struct ProteinModelView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text("Select a color to apply:")
-                            .font(.callout)
+                            .font(.body)
                             .foregroundColor(.primary)
                         
                         // 添加当前选中的颜色显示
@@ -499,7 +503,7 @@ struct ProteinModelView: View {
                     // 颜色选择状态指示
                     if viewModel.selectedColor != nil {
                         Text("Tap any atom to apply this color")
-                            .font(.caption)
+                            .font(.body)
                             .foregroundColor(.blue)
                             .padding(.vertical, 2)
                             .padding(.horizontal, 5)
@@ -547,7 +551,7 @@ struct ProteinModelView: View {
                 if let selectedColor = viewModel.selectedColor {
                     HStack {
                         Text("Selected Color:")
-                            .font(.caption)
+                            .font(.body)
                         
                         Circle()
                             .fill(selectedColor)
@@ -558,12 +562,12 @@ struct ProteinModelView: View {
                     .padding(.top, 5)
                     
                     Text("Tap an atom to apply color")
-                    .font(.caption)
+                    .font(.body)
                     .foregroundColor(.secondary)
                         .padding(.vertical, 2)
                 } else {
                     Text("Please select a color above")
-                        .font(.caption)
+                        .font(.body)
                         .foregroundColor(.secondary)
                         .padding(.vertical, 2)
                 }
@@ -571,7 +575,7 @@ struct ProteinModelView: View {
                 // 选中原子信息显示
                 if let selectedIndex = appModel.selectedAtomIndex {
                     Text("Selected atom \(selectedIndex)")
-                        .font(.caption)
+                        .font(.body)
                         .foregroundColor(.primary)
                         .padding(.vertical, 2)
                 }
@@ -942,12 +946,12 @@ struct ModelControlButton: View {
         VStack(spacing: 8) {
             // 图标
                 Image(systemName: systemName)
-                .font(.system(size: 22, weight: .semibold))
+                .font(.system(size: 34, weight: .semibold))
                 .foregroundColor(isActiveValue ? .white : .primary)
                 
             // 标签文本
                 Text(label)
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: 24, weight: .medium))
                 .foregroundColor(isActiveValue ? .white : .primary)
         }
         .frame(width: 80, height: 80)
@@ -965,21 +969,21 @@ struct ModelControlButton: View {
     // 背景视图
     private var backgroundView: some View {
         RoundedRectangle(cornerRadius: 16)
-            .fill(isActiveValue ? 
-                  Color.blue.opacity(0.9) : 
+            .fill(isActiveValue ?
+                  Color.blue.opacity(0.9) :
                   Color(UIColor.systemBackground).opacity(0.6))
-            .shadow(color: isActiveValue ? 
-                    .blue.opacity(0.4) : 
-                    .black.opacity(0.05), 
+            .shadow(color: isActiveValue ?
+                    .blue.opacity(0.4) :
+                    .black.opacity(0.05),
                     radius: 8, x: 0, y: 3)
     }
     
     // 边框叠加视图
     private var overlayBorder: some View {
         RoundedRectangle(cornerRadius: 16)
-            .strokeBorder(isActiveValue ? 
-                          Color.white.opacity(0.3) : 
-                          Color.gray.opacity(0.2), 
+            .strokeBorder(isActiveValue ?
+                          Color.white.opacity(0.3) :
+                          Color.gray.opacity(0.2),
                           lineWidth: 1)
     }
     
@@ -998,8 +1002,6 @@ struct ModelControlButton: View {
         print("初始化带状态的按钮: \(label), 初始状态: \(isActive.wrappedValue)")
     }
 }
-
-
 
 // 颜色选择按钮
 struct ColorButton: View {
@@ -1084,9 +1086,9 @@ struct ColorButton: View {
             Circle()
                 .fill(color)
                 .frame(width: 36, height: 36)
-            .shadow(color: color.opacity(isPressed ? 0.8 : 0.6), 
-                    radius: isPressed ? 3 : 2, 
-                    x: 0, 
+            .shadow(color: color.opacity(isPressed ? 0.8 : 0.6),
+                    radius: isPressed ? 3 : 2,
+                    x: 0,
                     y: isPressed ? 1 : 2)
             // 按下时缩小效果
             .scaleEffect(isPressed ? 0.95 : 1.0)
@@ -1129,6 +1131,88 @@ struct ColorButton: View {
         self.isSelected = isSelected
         self.onSelect = onSelect
         print("初始化颜色按钮: \(color), 选中状态: \(isSelected)")
+    }
+}
+
+// 新增：颜色说明面板
+struct ColorLegendPanel: View {
+    @Binding var displayMode: ProteinViewer.DisplayMode
+    
+    // 常见原子类型及颜色
+    let atomColorList: [(symbol: String, name: String, color: Color)] = [
+        ("O", "Oxygen", Color(red: 0.9, green: 0.2, blue: 0.2)),
+        ("C", "Carbon", Color(red: 0.5, green: 0.5, blue: 0.5)),
+        ("N", "Nitrogen", Color(red: 0.2, green: 0.2, blue: 0.8)),
+        ("H", "Hydrogen", Color(red: 0.9, green: 0.9, blue: 0.9)),
+        ("S", "Sulfur", Color(red: 0.9, green: 0.9, blue: 0.0)),
+        ("P", "Phosphorus", Color(red: 0.9, green: 0.5, blue: 0.0)),
+        ("F", "Fluorine", Color(red: 0.2, green: 0.9, blue: 0.2)),
+        ("Cl", "Chlorine", Color(red: 0.1, green: 0.9, blue: 0.1)),
+        ("I", "Iodine", Color(red: 0.5, green: 0.0, blue: 0.5)),
+        ("Fe", "Ferrum", Color(red: 0.7, green: 0.0, blue: 0.0)),
+        ("Na", "Natrium", Color(red: 0.6, green: 0.6, blue: 0.9)),
+        ("Ca", "Calcium", Color(red: 0.7, green: 0.7, blue: 0.7)),
+        ("Zn", "Zinc", Color(red: 0.5, green: 0.5, blue: 0.8)),
+        ("Cu", "Cuprum", Color(red: 0.8, green: 0.4, blue: 0.0)),
+        ("Mn", "Manganese", Color(red: 0.6, green: 0.0, blue: 0.6)),
+        ("Co", "Cobalt", Color(red: 0.0, green: 0.4, blue: 0.7)),
+        ("Ni", "Nickel", Color(red: 0.0, green: 0.6, blue: 0.6))
+    ]
+    // 常见残基类型及颜色（表面模式下只分5类）
+    let surfaceColorGroups: [(color: Color, label: String)] = [
+        (Color(white: 0.9, opacity: 0.8), "Hydrophobic (ALA, VAL, LEU, ILE, PRO, PHE, MET, TRP, GLY)"),
+        (Color(red: 0.1, green: 0.9, blue: 0.3, opacity: 0.8), "Polar (SER, THR, ASN, GLN, CYS, TYR)"),
+        (Color(red: 1.0, green: 0.1, blue: 0.1, opacity: 0.8), "Acidic (ASP, GLU)"),
+        (Color(red: 0.1, green: 0.3, blue: 1.0, opacity: 0.8), "Basic (LYS, ARG, HIS)"),
+        (Color(red: 0.8, green: 0.7, blue: 0.9, opacity: 0.75), "Other/Defualt")
+    ]
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Color Legend")
+                .font(.headline)
+                .foregroundColor(.secondary)
+            Picker("Model", selection: $displayMode) {
+                Text("Ball and Stick").tag(ProteinViewer.DisplayMode.ballAndStick)
+                Text("Space Filling").tag(ProteinViewer.DisplayMode.spaceFilling)
+                Text("Surface").tag(ProteinViewer.DisplayMode.proteinSurface)
+            }
+            .pickerStyle(SegmentedPickerStyle())
+            .padding(.bottom, 8)
+            Divider()
+            if displayMode == .ballAndStick || displayMode == .spaceFilling {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(atomColorList, id: \ .symbol) { item in
+                            HStack(spacing: 10) {
+                                Circle()
+                                    .fill(item.color)
+                                    .frame(width: 18, height: 18)
+                                Text("\(item.symbol) - \(item.name)")
+                                    .font(.title)
+                            }
+                        }
+                    }
+                }
+            } else if displayMode == .proteinSurface {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        ForEach(surfaceColorGroups, id: \ .label) { item in
+                            HStack(spacing: 10) {
+                                Circle()
+                                    .fill(item.color)
+                                    .frame(width: 18, height: 18)
+                                Text(item.label)
+                                    .font(.title)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer()
+        }
+        .padding(20)
+        .frame(width: 260)
+        .glassBackgroundEffect()
     }
 }
 

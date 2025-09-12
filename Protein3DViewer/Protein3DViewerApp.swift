@@ -9,6 +9,11 @@ import SwiftUI
 import CompositorServices
 import UIKit
 
+// 使用条件编译处理RealityKitContent模块导入
+#if canImport(RealityKitContent)
+import RealityKitContent
+#endif
+
 struct ContentStageConfiguration: CompositorLayerConfiguration {
     func makeConfiguration(capabilities: LayerRenderer.Capabilities, configuration: inout LayerRenderer.Configuration) {
         configuration.depthFormat = .depth32Float
