@@ -84,16 +84,21 @@ For App Store Review, 4 sample PDB files are included: **1BNA, 1CRN, 1STP, 2PTC*
 测试步骤 / Steps to test:  
 1. 打开应用 → 进入控制面板  
    Open the app → Go to **Control Panel**  
+   ![Sample PDB View](Docs/ControlPanel.png)
+
 2. 点击 **Sample PDB File**  
    Tap **Sample PDB File**  
 3. 选择一个示例文件（如 1CRN）  
    Select one of the samples (e.g. 1CRN)  
+   ![Sample PDB View](Docs/Sample.png)
+
 4. 分子会以 3D 模型显示，支持：  
    The molecule will be displayed in 3D. You can:  
    - 切换显示模式 / Switch visualization modes  
    - 开关化学键显示 / Toggle bond display  
    - 使用测量工具 / Use the measurement tool  
    - 添加标注 / Add annotations  
+   ![Sample PDB View](Docs/Show.png)
 
 ⚠️ 所有示例文件均小于 10KB，确保加载快速流畅。  
 ⚠️ All sample files are under 10KB, ensuring quick and smooth loading.  
@@ -110,10 +115,9 @@ For App Store Review, 4 sample PDB files are included: **1BNA, 1CRN, 1STP, 2PTC*
 
 ---
 
-## 支持与反馈 / Support & Feedback
-- **支持网址 / Support URL**: https://github.com/hanohano111/VisionMol-Apple-VR  
-- **联系邮箱 / Contact Email**: `dev@visionmol.com`  
-- **反馈与 Bug / Feedback & Bugs**: [GitHub Issues](https://github.com/hanohano111/VisionMol-Apple-VR/issues)  
+## 网址 / Support & Feedback
+- **支持网址 / Support URL**: https://github.com/WangLabforComputationalBiology/VisionMol-Apple-VR.git   
+
 
 ---
 
