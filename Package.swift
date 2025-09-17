@@ -25,6 +25,10 @@ let package = Package(
         // Targets can depend on other targets in this package, and on products in packages this package depends on.
         .target(
             name: "Protein3DViewer",
-            dependencies: [.product(name: "RealityKitContent", package: "RealityKitContent")]),
+            dependencies: [.product(name: "RealityKitContent", package: "RealityKitContent")],
+            resources: [
+                .process("PDBFile")
+            ]
+        ),
     ]
 )

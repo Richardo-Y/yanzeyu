@@ -53,6 +53,87 @@ class AppModel: ObservableObject {
     @Published var showFileImporter: Bool = false
     @Published var showError: Bool = false
     
+    // 示例PDB选择
+    @Published var showSamplePDBPicker: Bool = false
+    
+    /// 内置示例 PDB 文件名（位于 `PDBFile` 资源目录）
+    let samplePDBFilenames: [String] = [
+        "1BNA.pdb",
+        "1CRN.pdb",
+        "1STP.pdb",
+        "2PTC.pdb"
+    ]
+    
+    /// 返回打包资源中示例 PDB 的可用 URL 列表
+    func listSamplePDBURLs() -> [(name: String, url: URL)] {
+        func findPDBURL(named name: String) -> URL? {
+            var candidates: [URL?] = []
+            #if SWIFT_PACKAGE
+            candidates.append(Bundle.module.url(forResource: name, withExtension: "pdb"))
+            candidates.append(Bundle.module.url(forResource: name, withExtension: "pdb", subdirectory: "PDBFile"))
+            #endif
+            candidates.append(Bundle.main.url(forResource: name, withExtension: "pdb"))
+            candidates.append(Bundle.main.url(forResource: name, withExtension: "pdb", subdirectory: "PDBFile"))
+            if let base = Bundle.main.resourceURL {
+                candidates.append(base.appendingPathComponent("PDBFile/\(name).pdb"))
+            }
+            return candidates.compactMap { url in
+                guard let url else { return nil }
+                return FileManager.default.fileExists(atPath: url.path) ? url : nil
+            }.first
+        }
+        
+        var results: [(String, URL)] = []
+        for filename in samplePDBFilenames {
+            let name = (filename as NSString).deletingPathExtension
+            if let url = findPDBURL(named: name) {
+                results.append((name, url))
+            }
+        }
+        
+        // 如果按名称未找到，尝试扫描 Bundle 中的 .pdb 文件，筛选出示例名单
+        if results.isEmpty {
+            var discovered: [(String, URL)] = []
+            let wanted = Set(samplePDBFilenames.map { (($0 as NSString).deletingPathExtension).lowercased() })
+            let fm = FileManager.default
+            let bundles: [Bundle] = [Bundle.main]
+            for bundle in bundles {
+                if let base = bundle.resourceURL {
+                    if let enumerator = fm.enumerator(at: base, includingPropertiesForKeys: nil) {
+                        for case let fileURL as URL in enumerator {
+                            if fileURL.pathExtension.lowercased() == "pdb" {
+                                let n = fileURL.deletingPathExtension().lastPathComponent.lowercased()
+                                if wanted.contains(n) {
+                                    discovered.append((fileURL.deletingPathExtension().lastPathComponent, fileURL))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if !discovered.isEmpty {
+                // 去重并按照 samplePDBFilenames 顺序排序
+                let order: [String: Int] = Dictionary(uniqueKeysWithValues: samplePDBFilenames.enumerated().map { idx, fn in ((fn as NSString).deletingPathExtension.lowercased(), idx) })
+                let unique = Dictionary(discovered.map { ($0.0.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+                results = unique.values.sorted { (a, b) in
+                    (order[a.0.lowercased()] ?? Int.max) < (order[b.0.lowercased()] ?? Int.max)
+                }
+            }
+        }
+        return results
+    }
+    
+    /// 打开一个内置示例 PDB 文件
+    func openSamplePDB(named name: String) async {
+        let urls = listSamplePDBURLs()
+        guard let match = urls.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else {
+            errorMessage = "Sample PDB not found: \(name)"
+            showError = true
+            return
+        }
+        await openPDBFile(url: match.url)
+    }
+    
     // 协作相关状态
     @Published var collaborationManager: CollaborationManager?
     @Published var spaceSynchronizer: SpaceSynchronizer?

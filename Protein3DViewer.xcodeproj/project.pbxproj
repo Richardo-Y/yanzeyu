@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		2BA367C12E1F85DF003EEA44 /* RealityKitContent in Frameworks */ = {isa = PBXBuildFile; productRef = 2BA367C02E1F85DF003EEA44 /* RealityKitContent */; };
+		2BA368162E7A9846003EEA44 /* PDBFile in Resources */ = {isa = PBXBuildFile; fileRef = 2BA368152E7A9846003EEA44 /* PDBFile */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -21,6 +22,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		2BA368152E7A9846003EEA44 /* PDBFile */ = {isa = PBXFileReference; lastKnownFileType = folder; path = PDBFile; sourceTree = "<group>"; };
 		9D28595A2DAFC9D20072F262 /* Protein3DViewer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Protein3DViewer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9D2859782DAFC9D40072F262 /* Protein3DViewerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Protein3DViewerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -80,6 +82,7 @@
 		9D2859512DAFC9D20072F262 = {
 			isa = PBXGroup;
 			children = (
+				2BA368152E7A9846003EEA44 /* PDBFile */,
 				9D28595C2DAFC9D20072F262 /* Protein3DViewer */,
 				9D28597B2DAFC9D40072F262 /* Protein3DViewerTests */,
 				2BA367BF2E1F85DF003EEA44 /* Frameworks */,
@@ -192,6 +195,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2BA368162E7A9846003EEA44 /* PDBFile in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -97,6 +97,15 @@ struct ControlPanelView: View {
                                 .padding(.horizontal, 16)  // 减小水平内边距
                                 .disabled(appModel.isLoadingModel)
 
+                                Button("Sample PDB File") {
+                                    appModel.showSamplePDBPicker = true
+                                }
+                                .buttonStyle(.bordered)
+                                .font(.system(size: 24))
+                                .padding(.vertical, 8)
+                                .padding(.horizontal, 16)
+                                .disabled(appModel.isLoadingModel)
+
                                 Spacer()
 
                                 if appModel.activeProteinModelID != nil {
@@ -194,6 +203,11 @@ struct ControlPanelView: View {
         // Collaboration view
         .sheet(isPresented: $appModel.showCollaborationView) {
             CollaborationView()
+        }
+        // Sample PDB picker
+        .sheet(isPresented: $appModel.showSamplePDBPicker) {
+            SamplePDBPickerView()
+                .environmentObject(appModel)
         }
     }
 }
