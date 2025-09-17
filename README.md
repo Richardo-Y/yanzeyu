@@ -14,20 +14,20 @@ The app supports loading PDB files, provides multiple visualization modes, measu
   **Open PDB File**: Import local PDB files via system file picker  
 - **Sample PDB File**：内置 4 个示例（1BNA, 1CRN, 1STP, 2PTC）  
   **Sample PDB File**: 4 sample PDB files included (1BNA, 1CRN, 1STP, 2PTC)  
-- **多种显示模式**：球棍、线框等  
-  **Visualization Modes**: Ball-stick, wireframe, etc.  
-- **化学键显示**：支持开关化学键  
+- **多种显示模式**：球棍模型、线框模型等  
+  **Visualization Modes**: Ball-stick model, wireframe model, etc.  
+- **化学键显示**：支持开关化学键显示  
   **Bond Display**: Toggle bond visibility  
-- **测量工具**：选择原子并测量距离  
-  **Measurement Tool**: Select atoms and measure distances  
-- **标注与交互**：记录和共享标注  
-  **Annotation & Interaction**: Record and share annotations  
+- **测量工具**：选择原子并测量原子间距离  
+  **Measurement Tool**: Select atoms and measure distances between atoms  
+- **标注与交互**：记录和共享分子结构标注  
+  **Annotation & Interaction**: Record and share molecular structure annotations  
 - **多窗口与刷新**：加载后自动打开 3D 窗口  
   **Multi-window & Refresh**: Auto-open 3D window after loading  
-- **性能模式**：低质量模式提升流畅度  
-  **Performance Mode**: Low-quality mode for faster rendering  
-- **协作功能**：通过 MultipeerConnectivity 共享模型状态  
-  **Collaboration**: Share model state via MultipeerConnectivity  
+- **性能模式**：低质量渲染模式提升运行流畅度  
+  **Performance Mode**: Low-quality rendering mode for faster performance  
+- **协作功能**：通过 MultipeerConnectivity 框架共享分子模型状态  
+  **Collaboration**: Share molecular model state via MultipeerConnectivity framework  
 
 ---
 
@@ -101,19 +101,19 @@ For App Store Review, 4 sample PDB files are included: **1BNA, 1CRN, 1STP, 2PTC*
 ---
 
 ## 使用提示 / Usage Tips
-- 加载模型后，可在控制面板切换显示模式、开关化学键  
-  After loading, use the Control Panel to switch modes and toggle bonds.  
-- 测量功能：点击原子即可标记测量点并显示距离  
-  Measurement: tap atoms to record measurement points.  
-- 协作功能需要网络与权限支持  
-  Collaboration requires network and permission support.  
+- 加载模型后，可在控制面板切换显示模式、开关化学键显示  
+  After loading, use the Control Panel to switch visualization modes and toggle bond display.  
+- 测量功能：点击原子即可标记测量点并显示原子间距离  
+  Measurement: tap atoms to mark measurement points and display distances between atoms.  
+- 协作功能需要网络连接与相应权限支持  
+  Collaboration requires network connection and appropriate permission support.  
 
 ---
 
 ## 支持与反馈 / Support & Feedback
-- **支持网址 / Support URL**: [Your Support URL]  
-- **联系邮箱 / Contact Email**: `your_email@example.com`  
-- **反馈与 Bug / Feedback & Bugs**: [GitHub Issues](https://github.com/hanohano111/vis1/issues)  
+- **支持网址 / Support URL**: https://github.com/hanohano111/VisionMol-Apple-VR  
+- **联系邮箱 / Contact Email**: `dev@visionmol.com`  
+- **反馈与 Bug / Feedback & Bugs**: [GitHub Issues](https://github.com/hanohano111/VisionMol-Apple-VR/issues)  
 
 ---
 
@@ -123,12 +123,12 @@ For App Store Review, 4 sample PDB files are included: **1BNA, 1CRN, 1STP, 2PTC*
 - `Package.swift` 使用 `resources: [.process("PDBFile")]` 打包示例文件  
   `Package.swift` packs samples via `resources: [.process("PDBFile")]`  
 - 资源加载：SwiftPM 环境使用 `Bundle.module`，App 环境使用 `Bundle.main`  
-  Resource loading fallback: `Bundle.module` (SwiftPM) → `Bundle.main` (App)  
+  Resource loading mechanism: `Bundle.module` (SwiftPM) → `Bundle.main` (App)  
 
 ---
 
 ## 致谢与许可 / Acknowledgements & License
-- PDB 文件格式由 **RCSB PDB** 维护；示例文件仅用于演示与测试  
-  PDB format maintained by **RCSB PDB**; sample files for demo/testing only  
+- PDB 文件格式由 **RCSB PDB** (Research Collaboratory for Structural Bioinformatics Protein Data Bank) 维护；示例文件仅用于演示与测试  
+  PDB format maintained by **RCSB PDB** (Research Collaboratory for Structural Bioinformatics Protein Data Bank); sample files for demonstration and testing purposes only  
 - 许可证请参考根目录下的 `LICENSE` 文件  
-  License available in the root `LICENSE` file  
+  License available in the root `LICENSE` file
