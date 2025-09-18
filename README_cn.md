@@ -54,18 +54,18 @@
 
 **测试步骤：**  
 1. 打开应用 → 进入 **控制面板**  
-   ![Sample PDB View](docs/ControlPanel.png)
+   ![Sample PDB View](Docs/ControlPanel.png)
 
 2. 点击 **Sample PDB File**  
 3. 选择一个示例文件（如 1CRN）  
-   ![Sample PDB View](docs/Sample.png)
+   ![Sample PDB View](Docs/Sample.png)
 
 4. 分子会以 3D 模型显示，支持：  
    - 切换显示模式  
    - 开关化学键显示  
    - 使用测量工具  
    - 添加标注  
-   ![Sample PDB View](docs/Show.png)
+   ![Sample PDB View](Docs/Show.png)
 
 ⚠️ 所有示例文件均小于 10KB，确保加载快速流畅。  
 
