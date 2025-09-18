@@ -54,18 +54,18 @@ For App Store Review, 4 sample PDB files are included: **1BNA, 1CRN, 1STP, 2PTC*
 
 **Steps to test:**  
 1. Open the app → Go to **Control Panel**  
-   ![Sample PDB View](docs/ControlPanel.png)
+   ![Sample PDB View](Docs/ControlPanel.png)
 
 2. Tap **Sample PDB File**  
 3. Select one of the samples (e.g. 1CRN)  
-   ![Sample PDB View](docs/Sample.png)
+   ![Sample PDB View](Docs/Sample.png)
 
 4. The molecule will be displayed in 3D. You can:  
    - Switch visualization modes  
    - Toggle bond display  
    - Use the measurement tool  
    - Add annotations  
-   ![Sample PDB View](docs/Show.png)
+   ![Sample PDB View](Docs/Show.png)
 
 ⚠️ All sample files are under 10KB, ensuring quick and smooth loading.  
 
