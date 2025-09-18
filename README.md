@@ -57,7 +57,7 @@ For App Store Review, 4 sample PDB files are included: **1BNA, 1CRN, 1STP, 2PTC*
    ![Sample PDB View](Docs/ControlPanel.png)
 
 2. Tap **Sample PDB File**  
-3. Select one of the samples (e.g. 1CRN)  
+3. Select one of the samples (e.g. 1BNA)  
    ![Sample PDB View](Docs/Sample.png)
 
 4. The molecule will be displayed in 3D. You can:  

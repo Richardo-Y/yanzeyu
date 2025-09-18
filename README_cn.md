@@ -57,7 +57,7 @@
    ![Sample PDB View](Docs/ControlPanel.png)
 
 2. 点击 **Sample PDB File**  
-3. 选择一个示例文件（如 1CRN）  
+3. 选择一个示例文件（如 1BNA）  
    ![Sample PDB View](Docs/Sample.png)
 
 4. 分子会以 3D 模型显示，支持：  
