@@ -1,4 +1,4 @@
-# VisionMol2 (Protein3DViewer)
+# VisionMol2
 
 ## Introduction
 **VisionMol2** is a **visionOS-based (compatible with iOS/macOS)** 3D protein visualization and interaction app.  
