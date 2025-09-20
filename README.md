@@ -1,7 +1,7 @@
-# VisionMol-Apple-VR (Protein3DViewer)
+# VisionMol2 (Protein3DViewer)
 
 ## Introduction
-**VisionMol-Apple-VR** is a **visionOS-based (compatible with iOS/macOS)** 3D protein visualization and interaction app.  
+**VisionMol2** is a **visionOS-based (compatible with iOS/macOS)** 3D protein visualization and interaction app.  
 
 The app supports loading PDB (Protein Data Bank) files, provides multiple visualization modes, measurement and annotation tools, window management, and basic collaboration features.  
 
