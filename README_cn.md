@@ -1,4 +1,4 @@
-# VisionMol-Apple-VR（Protein3DViewer）
+# VisionMol-Apple-VR
 
 ## 项目简介
 **VisionMol-Apple-VR** 是一个基于 **visionOS**（兼容 iOS / macOS）的 3D 蛋白质可视化与交互应用。  
