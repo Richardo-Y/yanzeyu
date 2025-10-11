@@ -79,7 +79,7 @@ For App Store Review, 4 sample PDB files are included: **1BNA, 1CRN, 1STP, 2PTC*
 ---
 
 ## Support & Feedback
-- **Support URL**: https://broadleaf-technician-93f.notion.site/VisionMol2-Support-289c2abcef1280f1a197ebe2d6a7e178?source=copy_link 
+- **Support URL**: https://visionmol2support.notion.site/VisionMol2-Support-289c2abcef1280f1a197ebe2d6a7e178?source=copy_link 
 
 ---
 
